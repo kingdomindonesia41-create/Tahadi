@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f3d3e">
+<title>تحدي الأجر</title>
+<style>
+  :root{
+    --bg:#0f3d3e; --bg2:#145a5b; --gold:#e8b949; --cream:#fdf6e3;
+    --ink:#1d2b2b; --soft:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow-x:hidden}
+  body{
+    font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+    background:radial-gradient(circle at 50% 0%,var(--bg2),var(--bg) 70%);
+    color:var(--cream); overflow-x:hidden; user-select:none;
+  }
+  body::before{ /* زخرفة نجوم خفيفة */
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;
+    background-image:radial-gradient(#fff 1px,transparent 1.5px);background-size:28px 28px;
+  }
+  .screen{min-height:100%;display:none;flex-direction:column;align-items:center;padding:24px 16px 32px;position:relative;overflow-x:clip}
+  .screen.active{display:flex}
+
+  /* ===== شاشة الترحيب ===== */
+  #welcome{justify-content:center;gap:12px;text-align:center}
+  .bubble{
+    background:var(--cream);color:var(--ink);font-size:26px;font-weight:700;
+    padding:18px 26px;border-radius:24px;position:relative;min-height:72px;min-width:260px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:scale(.6);
+    transition:all .5s cubic-bezier(.2,1.6,.4,1);
+  }
+  .bubble.show{opacity:1;transform:scale(1)}
+  .bubble::after{content:"";position:absolute;bottom:-14px;left:50%;margin-left:-14px;
+    border:14px solid transparent;border-top-color:var(--cream);border-bottom:0}
+  .person{width:200px;height:240px;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+  .person .arm{transform-origin:150px 150px;animation:wave 1.2s ease-in-out infinite}
+  @keyframes wave{50%{transform:rotate(-18deg)}}
+  .person .mouth{animation:talk .25s ease-in-out infinite alternate;transform-origin:100px 96px}
+  .person.quiet .mouth{animation:none}
+  @keyframes talk{to{transform:scaleY(.4)}}
+  .sub{opacity:.8;font-size:16px;max-width:300px;line-height:1.8}
+
+  .btn{
+    font:inherit;font-size:20px;font-weight:700;border:0;border-radius:999px;cursor:pointer;
+    padding:14px 40px;background:var(--gold);color:var(--ink);
+    box-shadow:0 6px 0 #b18a2c,0 10px 20px rgba(0,0,0,.25);transition:transform .1s,box-shadow .1s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b18a2c}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:var(--soft);color:var(--cream);box-shadow:none;font-size:16px;padding:10px 24px}
+  .fade-in{animation:fade .6s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}}
+
+  /* ===== الشاشة الرئيسية ===== */
+  header{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  header h1{font-size:24px;color:var(--gold)}
+  .stats{display:flex;gap:8px;width:100%;max-width:420px;margin:8px 0 16px}
+  .stat{flex:1;background:var(--soft);border-radius:16px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:24px;color:var(--gold)}
+  .stat span{font-size:13px;opacity:.85}
+
+  .wheel-wrap{position:relative;width:min(88vw,360px);aspect-ratio:1;margin:8px 0 20px}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;
+    width:0;height:0;border:18px solid transparent;border-top:34px solid var(--gold);border-bottom:0;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+  #wheel{width:100%;height:100%;border-radius:50%;
+    box-shadow:0 0 0 8px var(--gold),0 0 0 12px #b18a2c,0 16px 40px rgba(0,0,0,.4);
+    transition:transform 5s cubic-bezier(.12,.8,.1,1)}
+  .hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;
+    background:var(--cream);color:var(--bg);display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:700;box-shadow:0 0 0 5px var(--gold);z-index:2;text-align:center;line-height:1.2}
+  .msg{min-height:28px;text-align:center;opacity:.9;margin-top:12px;font-size:15px}
+
+  /* ===== بطاقة التحدي ===== */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .overlay.show{display:flex}
+  .card{background:var(--cream);color:var(--ink);border-radius:24px;padding:24px 20px;width:100%;max-width:380px;
+    text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;border-top:8px solid var(--gold)}
+  @keyframes pop{from{transform:scale(.5);opacity:0}}
+  .card .cat{display:inline-block;background:var(--bg);color:var(--gold);padding:4px 14px;border-radius:999px;font-size:14px;margin-bottom:12px}
+  .card h2{font-size:22px;line-height:1.7;margin-bottom:12px}
+  .card .reward{background:#f3e7c4;border-radius:14px;padding:12px;font-size:15px;line-height:1.9;margin-bottom:18px}
+  .card .reward small{display:block;opacity:.7;margin-top:4px}
+  .card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .card .btn.ghost{background:#e6dcc0;color:var(--ink)}
+
+  .done-box{background:var(--soft);border-radius:18px;padding:16px;text-align:center;width:100%;max-width:420px;line-height:1.9}
+  .done-box h3{color:var(--gold);margin-bottom:4px}
+  .confetti{position:fixed;top:-20px;font-size:22px;z-index:20;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+
+<!-- ============ شاشة الترحيب ============ -->
+<section id="welcome" class="screen active">
+  <div class="bubble" id="bubble"></div>
+  <svg class="person" id="person" viewBox="0 0 200 240" aria-hidden="true">
+    <!-- الجسم (ثوب) -->
+    <path d="M45 240 Q48 150 100 140 Q152 150 155 240 Z" fill="#fdf6e3"/>
+    <path d="M100 140 L100 240" stroke="#e2d6b5" stroke-width="3"/>
+    <!-- اليد اللي تلوّح -->
+    <g class="arm">
+      <path d="M140 160 Q172 140 176 104" stroke="#fdf6e3" stroke-width="20" stroke-linecap="round" fill="none"/>
+      <circle cx="177" cy="98" r="12" fill="#e9b98f"/>
+    </g>
+    <path d="M60 165 Q46 195 58 220" stroke="#fdf6e3" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <!-- الرقبة والرأس -->
+    <rect x="90" y="118" width="20" height="24" rx="8" fill="#e9b98f"/>
+    <circle cx="100" cy="82" r="44" fill="#e9b98f"/>
+    <!-- اللحية -->
+    <path d="M60 86 Q64 136 100 138 Q136 136 140 86 Q130 112 100 112 Q70 112 60 86Z" fill="#3b2a1e"/>
+    <!-- الطاقية -->
+    <path d="M58 70 Q60 32 100 30 Q140 32 142 70 Z" fill="#ffffff"/>
+    <path d="M58 70 L142 70" stroke="#e8b949" stroke-width="5"/>
+    <!-- العيون -->
+    <circle cx="84" cy="80" r="5" fill="#1d2b2b"/><circle cx="116" cy="80" r="5" fill="#1d2b2b"/>
+    <circle cx="86" cy="78" r="1.6" fill="#fff"/><circle cx="118" cy="78" r="1.6" fill="#fff"/>
+    <!-- الخدود -->
+    <circle cx="74" cy="94" r="6" fill="#f19a8a" opacity=".5"/><circle cx="126" cy="94" r="6" fill="#f19a8a" opacity=".5"/>
+    <!-- الفم -->
+    <ellipse class="mouth" cx="100" cy="98" rx="10" ry="6" fill="#7a2e2e"/>
+  </svg>
+  <p class="sub fade-in" id="welcomeSub" style="visibility:hidden">أهلاً بك! دوّر العجلة كل يوم واحصل على تحدٍّ إسلامي جديد تكسب به الأجر بإذن الله</p>
+  <button class="btn fade-in" id="startBtn" style="visibility:hidden">يلا نبدأ</button>
+</section>
+
+<!-- ============ الشاشة الرئيسية ============ -->
+<section id="main" class="screen">
+  <header>
+    <h1>تحدي الأجر</h1>
+    <span id="today" style="opacity:.8;font-size:14px"></span>
+  </header>
+  <div id="announce" style="display:none;width:100%;max-width:420px;background:var(--gold);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.8;font-weight:700"></div>
+  <div class="stats">
+    <div class="stat"><b id="sStreak">0</b><span>أيام متتالية 🔥</span></div>
+    <div class="stat"><b id="sTotal">0</b><span>تحديات أنجزتها ⭐</span></div>
+  </div>
+
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <svg id="wheel" viewBox="-100 -100 200 200"></svg>
+    <div class="hub" id="hub">اضغط<br>للتدوير</div>
+  </div>
+
+  <button class="btn" id="spinBtn">دوّر العجلة</button>
+  <p class="msg" id="msg"></p>
+  <div id="doneArea" style="width:100%;display:flex;justify-content:center"></div>
+</section>
+
+<!-- ============ بطاقة التحدي ============ -->
+<div class="overlay" id="overlay">
+  <div class="card">
+    <span class="cat" id="cCat"></span>
+    <h2 id="cText"></h2>
+    <div class="reward" id="cReward"></div>
+    <div class="row">
+      <button class="btn" id="doneBtn">أنجزته ✓</button>
+      <button class="btn ghost" id="laterBtn">لاحقاً</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= التحديات ================= */
+const CATS = [
+  {name:"ذِكر",      color:"#1f7a6d", icon:"📿"},
+  {name:"قرآن",      color:"#c98b2b", icon:"📖"},
+  {name:"صلاة",      color:"#2d5f8b", icon:"🕌"},
+  {name:"صدقة",      color:"#8a3d62", icon:"🤲"},
+  {name:"أخلاق",     color:"#3f7d3a", icon:"😊"},
+  {name:"صلة رحم",   color:"#b5523b", icon:"❤️"},
+  {name:"استغفار",   color:"#5b4a8a", icon:"✨"},
+  {name:"دعاء",      color:"#2a7f8f", icon:"☝️"}
+];
+
+/* رابط ملف التحديات اللي يتحكم فيه تطبيق المدير (يتعبّى تلقائياً وقت البناء) */
+const REMOTE_URL = "https://raw.githubusercontent.com/__REPO__/__BRANCH__/challenges.json";
+
+const BUILTIN = {
+  "ذِكر":[
+    {t:"قل «سبحان الله وبحمده» 100 مرة اليوم",
+     r:"«من قال سبحان الله وبحمده في يوم مائة مرة حُطّت خطاياه وإن كانت مثل زبد البحر»", s:"متفق عليه"},
+    {t:"أكثر من قول «لا حول ولا قوة إلا بالله»",
+     r:"«لا حول ولا قوة إلا بالله كنز من كنوز الجنة»", s:"متفق عليه"},
+    {t:"حافظ على أذكار الصباح والمساء كاملة اليوم",
+     r:"ذكر الله حصن للمسلم وطمأنينة للقلب: ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾", s:"سورة الرعد: 28"}
+  ],
+  "قرآن":[
+    {t:"اقرأ سورة الإخلاص 3 مرات",
+     r:"قال ﷺ عن سورة الإخلاص: «إنها لتعدل ثلث القرآن»", s:"رواه البخاري"},
+    {t:"اقرأ صفحتين من القرآن بتدبّر",
+     r:"«اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه»", s:"رواه مسلم"},
+    {t:"اقرأ سورة الملك قبل النوم",
+     r:"اجعلها عادة يومية قبل نومك، واقرأها بتدبّر وتأمّل في معانيها", s:""}
+  ],
+  "صلاة":[
+    {t:"صلِّ السنن الرواتب الـ 12 ركعة اليوم",
+     r:"«من صلّى اثنتي عشرة ركعة في يوم وليلة بُني له بهن بيت في الجنة»", s:"رواه مسلم"},
+    {t:"صلِّ ركعتي الضحى",
+     r:"ركعتا الضحى تُجزئ عن الصدقة على كل مفصل من مفاصل جسمك", s:"معنى حديث رواه مسلم"},
+    {t:"صلِّ كل الفروض في أول وقتها",
+     r:"سُئل ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", s:"متفق عليه"}
+  ],
+  "صدقة":[
+    {t:"تصدّق اليوم ولو بشيء بسيط",
+     r:"«اتقوا النار ولو بشِقّ تمرة»", s:"متفق عليه"},
+    {t:"أمِط الأذى عن الطريق (ارفع حجراً أو قمامة)",
+     r:"إماطة الأذى عن الطريق من شُعب الإيمان", s:"رواه مسلم"},
+    {t:"أطعم طائراً أو حيواناً أو اسقِه ماء",
+     r:"«في كل كبدٍ رطبةٍ أجر»", s:"متفق عليه"}
+  ],
+  "أخلاق":[
+    {t:"ابتسم في وجه 5 أشخاص اليوم",
+     r:"«تبسّمك في وجه أخيك لك صدقة»", s:"رواه الترمذي"},
+    {t:"لا تغضب طوال اليوم مهما حصل",
+     r:"قال رجل للنبي ﷺ: أوصني، قال: «لا تغضب»", s:"رواه البخاري"},
+    {t:"قل كلمة طيبة لكل شخص تكلمه اليوم",
+     r:"«والكلمة الطيبة صدقة»", s:"متفق عليه"}
+  ],
+  "صلة رحم":[
+    {t:"اتصل بقريب لم تكلّمه منذ مدة",
+     r:"«من أحبّ أن يُبسط له في رزقه ويُنسأ له في أثره فليصل رحمه»", s:"متفق عليه"},
+    {t:"ساعد والديك في عمل دون أن يطلبا منك",
+     r:"﴿وَبِالْوَالِدَيْنِ إِحْسَانًا﴾", s:"سورة الإسراء: 23"},
+    {t:"أرسل رسالة محبة ودعاء لأحد أقاربك",
+     r:"صلة الرحم تزيد المحبة وتُرضي الله، ولو برسالة قصيرة", s:""}
+  ],
+  "استغفار":[
+    {t:"استغفر الله 100 مرة اليوم",
+     r:"قال ﷺ: «إني لأستغفر الله في اليوم مائة مرة»", s:"رواه مسلم"},
+    {t:"قل سيد الاستغفار صباحاً ومساءً",
+     r:"«اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك...» من قالها موقناً بها فمات دخل الجنة", s:"رواه البخاري"},
+    {t:"اختم كل صلاة بـ «أستغفر الله» 3 مرات",
+     r:"كان النبي ﷺ إذا انصرف من صلاته استغفر ثلاثاً", s:"رواه مسلم"}
+  ],
+  "دعاء":[
+    {t:"ادعُ لـ 3 أشخاص بظهر الغيب",
+     r:"«دعوة المرء المسلم لأخيه بظهر الغيب مستجابة، عند رأسه ملك موكّل»", s:"رواه مسلم"},
+    {t:"صلِّ على النبي ﷺ 10 مرات",
+     r:"«من صلّى عليّ صلاة صلّى الله عليه بها عشراً»", s:"رواه مسلم"},
+    {t:"ادعُ لوالديك بعد كل صلاة",
+     r:"﴿رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾", s:"سورة الإسراء: 24"}
+  ]
+};
+
+/* ================= التخزين (آمن) ================= */
+const store = {
+  get(k,d){ try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d} },
+  set(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} }
+};
+const dayKey = d => { d=d||new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
+const yesterdayKey = () => { const d=new Date(); d.setDate(d.getDate()-1); return dayKey(d); };
+
+let state = store.get("tahadi_state",{total:0,streak:0,lastDone:null,todayKey:null,todayChallenge:null,todayDone:false});
+function save(){ store.set("tahadi_state",state); }
+// يوم جديد؟ امسح تحدي أمس
+if(state.todayKey!==dayKey()){ state.todayKey=dayKey(); state.todayChallenge=null; state.todayDone=false; save(); }
+// انقطعت السلسلة؟
+if(state.lastDone && state.lastDone!==dayKey() && state.lastDone!==yesterdayKey()){ state.streak=0; save(); }
+
+/* ================= التحديات من تطبيق المدير ================= */
+let remote = store.get("tahadi_remote", null);   // آخر نسخة محفوظة (للعمل بدون إنترنت)
+function pool(cat){
+  const useBuiltIn = !remote || remote.useBuiltIn !== false;
+  const base = useBuiltIn ? (BUILTIN[cat]||[]) : [];
+  const extra = (remote && Array.isArray(remote.challenges)) ? remote.challenges.filter(c=>c.cat===cat) : [];
+  return base.concat(extra);
+}
+function loadRemote(){
+  if(REMOTE_URL.indexOf("__RE"+"PO__")>=0) return;
+  fetch(REMOTE_URL+"?t="+Date.now(),{cache:"no-store"})
+    .then(r=>r.ok?r.json():null)
+    .then(j=>{ if(j){ remote=j; store.set("tahadi_remote",j); renderAnnouncement(); } })
+    .catch(()=>{});
+}
+function renderAnnouncement(){
+  const el=document.getElementById("announce"); if(!el) return;
+  const txt = remote && remote.announcement ? String(remote.announcement).trim() : "";
+  el.textContent = txt ? "📢 "+txt : "";
+  el.style.display = txt ? "block" : "none";
+}
+loadRemote();
+
+/* ================= أصوات بسيطة ================= */
+let actx=null;
+function beep(freq,dur,vol){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.frequency.value=freq; o.type="triangle"; g.gain.value=vol||.08;
+    o.connect(g); g.connect(actx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+dur); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+
+/* ================= شاشة الترحيب ================= */
+const $=id=>document.getElementById(id);
+function typeText(el,text,speed,done){
+  let i=0; el.textContent="";
+  (function step(){ el.textContent=text.slice(0,++i); if(i<text.length) setTimeout(step,speed); else done&&done(); })();
+}
+function speak(text){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    const u=new SpeechSynthesisUtterance(text); u.lang="ar-SA"; u.rate=.85;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+window.addEventListener("load",()=>{
+  setTimeout(()=>{
+    $("bubble").classList.add("show");
+    speak("بسم الله الرحمن الرحيم");
+    typeText($("bubble"),"بسم الله الرحمن الرحيم",90,()=>{
+      $("person").classList.add("quiet");
+      $("welcomeSub").style.visibility="visible";
+      $("startBtn").style.visibility="visible";
+    });
+  },400);
+});
+$("startBtn").onclick=()=>{
+  $("welcome").classList.remove("active");
+  $("main").classList.add("active");
+  renderMain();
+};
+
+/* ================= رسم العجلة ================= */
+const N=CATS.length, SEG=360/N;
+function polar(r,deg){ const a=(deg-90)*Math.PI/180; return [r*Math.cos(a), r*Math.sin(a)]; }
+(function drawWheel(){
+  const w=$("wheel"); let html="";
+  CATS.forEach((c,i)=>{
+    const a0=i*SEG, a1=(i+1)*SEG, [x0,y0]=polar(96,a0), [x1,y1]=polar(96,a1);
+    html+=`<path d="M0 0 L${x0} ${y0} A96 96 0 0 1 ${x1} ${y1} Z" fill="${c.color}" stroke="#fdf6e3" stroke-width="1.2"/>`;
+    const mid=a0+SEG/2;
+    html+=`<g transform="rotate(${mid})">
+      <text x="0" y="-72" text-anchor="middle" font-size="15">${c.icon}</text>
+      <text x="0" y="-52" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff"
+        font-family="Noto Naskh Arabic, Tahoma, sans-serif">${c.name}</text></g>`;
+  });
+  // نقاط زينة على الحافة
+  for(let i=0;i<N*2;i++){ const [x,y]=polar(92,i*SEG/2); html+=`<circle cx="${x}" cy="${y}" r="1.6" fill="#fdf6e3" opacity=".8"/>`; }
+  w.innerHTML=html;
+})();
+
+/* ================= منطق التدوير ================= */
+let rotation=0, spinning=false;
+function spin(){
+  if(spinning || state.todayChallenge) return;
+  spinning=true; $("spinBtn").disabled=true; $("msg").textContent="";
+  const avail=CATS.map((c,i)=>i).filter(i=>pool(CATS[i].name).length>0);
+  if(!avail.length){ spinning=false; $("spinBtn").disabled=false; $("msg").textContent="لا توجد تحديات حالياً"; return; }
+  const idx=avail[Math.floor(Math.random()*avail.length)];
+  const center=idx*SEG+SEG/2 + (Math.random()*SEG*.6 - SEG*.3);
+  const base=Math.ceil(rotation/360)*360 + 360*6;
+  rotation = base + (360-center);
+  $("wheel").style.transform=`rotate(${rotation}deg)`;
+  // صوت "تك تك" يبطئ مع الوقت
+  let t=0; const ticks=28;
+  for(let k=0;k<ticks;k++){ t+= 40 + k*k*0.55; setTimeout(()=>beep(900,.04,.05),t); }
+  setTimeout(()=>{
+    spinning=false;
+    const cat=CATS[idx].name, list=pool(cat);
+    const ch=list[Math.floor(Math.random()*list.length)];
+    state.todayChallenge={cat, icon:CATS[idx].icon, ...ch}; save();
+    beep(660,.15,.1); setTimeout(()=>beep(990,.25,.1),150);
+    showCard(); renderMain();
+  },5100);
+}
+$("spinBtn").onclick=spin; $("hub").onclick=spin; $("wheel").onclick=spin;
+
+function showCard(){
+  const c=state.todayChallenge; if(!c) return;
+  $("cCat").textContent=c.icon+" "+c.cat;
+  $("cText").textContent=c.t;
+  $("cReward").innerHTML=c.r+(c.s?`<small>${c.s}</small>`:"");
+  $("doneBtn").style.display=state.todayDone?"none":"";
+  $("laterBtn").textContent=state.todayDone?"إغلاق":"لاحقاً";
+  $("overlay").classList.add("show");
+}
+$("laterBtn").onclick=()=>$("overlay").classList.remove("show");
+$("doneBtn").onclick=()=>{
+  if(state.todayDone) return;
+  state.todayDone=true; state.total++;
+  state.streak = (state.lastDone===yesterdayKey()) ? state.streak+1 : (state.lastDone===dayKey()? state.streak : 1);
+  state.lastDone=dayKey(); save();
+  $("overlay").classList.remove("show");
+  confetti(); beep(523,.15); setTimeout(()=>beep(659,.15),120); setTimeout(()=>beep(784,.3),240);
+  renderMain();
+};
+
+function confetti(){
+  const items=["⭐","✨","🌙","💛","🌟"];
+  for(let i=0;i<30;i++){
+    const s=document.createElement("span"); s.className="confetti";
+    s.textContent=items[i%items.length];
+    s.style.left=Math.random()*100+"vw"; s.style.animationDuration=(2+Math.random()*2)+"s";
+    s.style.animationDelay=Math.random()*.6+"s";
+    document.body.appendChild(s); setTimeout(()=>s.remove(),5000);
+  }
+}
+
+function renderMain(){
+  renderAnnouncement();
+  $("sStreak").textContent=state.streak;
+  $("sTotal").textContent=state.total;
+  $("today").textContent=new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"});
+  const area=$("doneArea"); area.innerHTML="";
+  if(state.todayChallenge){
+    $("spinBtn").style.display="none"; $("hub").innerHTML="تحدي<br>اليوم";
+    const box=document.createElement("div"); box.className="done-box fade-in";
+    if(state.todayDone){
+      box.innerHTML=`<h3>بارك الله فيك! 🌟</h3>أنجزت تحدي اليوم، تقبّل الله منك.<br>ارجع غداً لتحدٍّ جديد بإذن الله`;
+    }else{
+      box.innerHTML=`<h3>${state.todayChallenge.icon} تحدي اليوم</h3>${state.todayChallenge.t}<br><br>`;
+      const b=document.createElement("button"); b.className="btn ghost"; b.textContent="عرض التحدي"; b.onclick=showCard;
+      box.appendChild(b);
+    }
+    area.appendChild(box);
+  }else{
+    $("spinBtn").style.display=""; $("spinBtn").disabled=false;
+    $("hub").innerHTML="اضغط<br>للتدوير";
+    $("msg").textContent="لك تدويرة واحدة كل يوم 🎡";
+  }
+}
+</script>
+</body>
+</html>

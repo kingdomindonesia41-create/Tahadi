@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1d2b2b">
+<title>لوحة تحكم تحدي الأجر</title>
+<style>
+  :root{--bg:#1d2b2b;--card:#263838;--gold:#e8b949;--cream:#fdf6e3;--muted:#9fb3b0;--red:#d0574a;--green:#3f9d6a}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  body{font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--cream);padding:16px;padding-bottom:110px}
+  h1{font-size:22px;color:var(--gold);margin-bottom:4px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.8}
+  .box{background:var(--card);border-radius:16px;padding:14px;margin-top:14px}
+  .box h2{font-size:17px;margin-bottom:10px;color:var(--gold)}
+  label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
+  input,select,textarea{width:100%;font:inherit;font-size:16px;background:#162222;color:var(--cream);border:1px solid #3a5050;border-radius:10px;padding:10px}
+  textarea{min-height:70px;resize:vertical}
+  .btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--gold);color:#1d2b2b;width:100%;margin-top:12px}
+  .btn.sec{background:#3a5050;color:var(--cream)}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:8px;align-items:center}
+  .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+  .switch input{width:22px;height:22px}
+  .item{background:#162222;border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;align-items:flex-start}
+  .item .tx{flex:1;line-height:1.7}
+  .item .tx small{display:block;color:var(--muted);font-size:13px}
+  .tag{display:inline-block;background:var(--card);color:var(--gold);border-radius:999px;padding:1px 10px;font-size:12px;margin-bottom:4px}
+  .del{background:var(--red);color:#fff;border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .savebar{position:fixed;bottom:0;left:0;right:0;background:#121d1d;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.4)}
+  .savebar .btn{margin:0}
+  #status{font-size:13px;text-align:center;margin-top:6px;min-height:18px}
+  .ok{color:var(--green)} .err{color:#ff8a7a}
+  .empty{color:var(--muted);text-align:center;padding:14px;font-size:14px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<h1>⚙️ لوحة تحكم تحدي الأجر</h1>
+<p class="hint">أي تغيير تحفظه هنا يظهر عند كل مستخدمي التطبيق خلال دقائق، عند فتحهم للتطبيق وهم متصلين بالإنترنت.</p>
+
+<!-- ===== الإعداد (مرة واحدة) ===== -->
+<div class="box" id="setupBox">
+  <h2>🔑 الربط مع GitHub</h2>
+  <label>المشروع (اسمك/اسم المشروع)</label>
+  <input id="repo" placeholder="username/tahadi" dir="ltr">
+  <label>الفرع</label>
+  <input id="branch" placeholder="main" dir="ltr">
+  <label>المفتاح السري (Token)</label>
+  <input id="token" type="password" placeholder="github_pat_..." dir="ltr">
+  <p class="hint" style="margin-top:6px">المفتاح يُحفظ على هذا الهاتف فقط. لا تشاركه مع أحد.</p>
+  <button class="btn" id="connectBtn">ربط وتحميل التحديات</button>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="box">
+    <div class="row" style="justify-content:space-between">
+      <span class="hint">مربوط بـ <b id="repoLabel" dir="ltr"></b></span>
+      <button class="del" style="background:#3a5050" id="logoutBtn">تغيير</button>
+    </div>
+  </div>
+
+  <!-- ===== إعدادات عامة ===== -->
+  <div class="box">
+    <h2>📢 إعدادات عامة</h2>
+    <div class="switch">
+      <span>إظهار التحديات المدمجة في التطبيق (24 تحدي)</span>
+      <input type="checkbox" id="useBuiltIn">
+    </div>
+    <label>رسالة تظهر لكل المستخدمين (اتركها فارغة لإخفائها)</label>
+    <textarea id="announcement" placeholder="مثال: رمضان كريم! تحديات خاصة بالشهر الفضيل 🌙"></textarea>
+  </div>
+
+  <!-- ===== إضافة تحدي ===== -->
+  <div class="box">
+    <h2>➕ إضافة تحدي جديد</h2>
+    <label>القسم في العجلة</label>
+    <select id="cat"></select>
+    <label>التحدي</label>
+    <textarea id="t" placeholder="مثال: اقرأ سورة الكهف اليوم"></textarea>
+    <label>الأجر أو الفضل (آية أو حديث أو كلمة تشجيع)</label>
+    <textarea id="r" placeholder="مثال: من قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين"></textarea>
+    <label>المصدر (اختياري)</label>
+    <input id="s" placeholder="مثال: رواه الحاكم">
+    <button class="btn sec" id="addBtn">أضف للقائمة</button>
+  </div>
+
+  <!-- ===== القائمة ===== -->
+  <div class="box">
+    <h2>📋 تحدياتك المضافة (<span id="count">0</span>)</h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="savebar">
+    <button class="btn" id="saveBtn">💾 حفظ ونشر للجميع</button>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+const CATS=["ذِكر","قرآن","صلاة","صدقة","أخلاق","صلة رحم","استغفار","دعاء"];
+const DEFAULT_REPO="__REPO__", DEFAULT_BRANCH="__BRANCH__";
+const FILE="challenges.json";
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+let cfg={repo:"",branch:"",token:""}, data={useBuiltIn:true,announcement:"",challenges:[]}, sha=null, dirty=false;
+
+CATS.forEach(c=>{const o=document.createElement("option");o.value=o.textContent=c;$("cat").appendChild(o)});
+$("repo").value=store.get("adm_repo", DEFAULT_REPO.indexOf("_"+"_")===0?"":DEFAULT_REPO);
+$("branch").value=store.get("adm_branch", DEFAULT_BRANCH.indexOf("_"+"_")===0?"main":DEFAULT_BRANCH);
+$("token").value=store.get("adm_token","");
+
+function status(msg,cls){$("status").textContent=msg;$("status").className=cls||""}
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+const b64dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+function api(path,opt){
+  opt=opt||{};
+  opt.headers=Object.assign({"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json"},opt.headers||{});
+  return fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+path+(opt.method?"":"?ref="+encodeURIComponent(cfg.branch)+"&t="+Date.now()),opt);
+}
+
+async function connect(){
+  cfg.repo=$("repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,"");
+  cfg.branch=$("branch").value.trim()||"main";
+  cfg.token=$("token").value.trim();
+  if(!cfg.repo||!cfg.token){alert("اكتب اسم المشروع والمفتاح");return}
+  $("connectBtn").disabled=true;$("connectBtn").textContent="جاري الربط...";
+  try{
+    const r=await api(FILE);
+    if(r.status===404){ sha=null; data={useBuiltIn:true,announcement:"",challenges:[]}; }
+    else if(r.ok){ const j=await r.json(); sha=j.sha; data=Object.assign({useBuiltIn:true,announcement:"",challenges:[]},JSON.parse(b64dec(j.content))); }
+    else if(r.status===401){ throw new Error("المفتاح غير صحيح أو منتهي") }
+    else { throw new Error("خطأ "+r.status+" — تأكد من اسم المشروع وصلاحيات المفتاح") }
+    store.set("adm_repo",cfg.repo);store.set("adm_branch",cfg.branch);store.set("adm_token",cfg.token);
+    $("setupBox").classList.add("hidden");$("panel").classList.remove("hidden");
+    $("repoLabel").textContent=cfg.repo;
+    render(); dirty=false; status(sha?"تم تحميل التحديات ✓":"لا يوجد ملف تحديات بعد. أضف تحدياتك واضغط حفظ","ok");
+  }catch(e){ alert(e.message||"تعذر الاتصال. تأكد من الإنترنت"); }
+  $("connectBtn").disabled=false;$("connectBtn").textContent="ربط وتحميل التحديات";
+}
+
+function render(){
+  $("useBuiltIn").checked=data.useBuiltIn!==false;
+  $("announcement").value=data.announcement||"";
+  $("count").textContent=data.challenges.length;
+  const L=$("list");L.innerHTML="";
+  if(!data.challenges.length){L.innerHTML='<div class="empty">لم تضف أي تحدي بعد</div>';return}
+  data.challenges.forEach((c,i)=>{
+    const d=document.createElement("div");d.className="item";
+    d.innerHTML=`<div class="tx"><span class="tag"></span><div class="t"></div><small class="r"></small></div><button class="del">حذف</button>`;
+    d.querySelector(".tag").textContent=c.cat;
+    d.querySelector(".t").textContent=c.t;
+    d.querySelector(".r").textContent=c.r+(c.s?" — "+c.s:"");
+    d.querySelector(".del").onclick=()=>{ if(confirm("حذف هذا التحدي؟")){data.challenges.splice(i,1);markDirty();render()} };
+    L.appendChild(d);
+  });
+}
+function markDirty(){dirty=true;status("لديك تغييرات غير محفوظة","err")}
+
+$("addBtn").onclick=()=>{
+  const t=$("t").value.trim(), r=$("r").value.trim();
+  if(!t){alert("اكتب التحدي");return}
+  data.challenges.unshift({cat:$("cat").value,t,r:r||"بارك الله فيك وتقبّل منك",s:$("s").value.trim()});
+  $("t").value=$("r").value=$("s").value="";
+  markDirty();render();
+};
+$("useBuiltIn").onchange=()=>{data.useBuiltIn=$("useBuiltIn").checked;markDirty()};
+$("announcement").oninput=()=>{data.announcement=$("announcement").value;markDirty()};
+
+$("saveBtn").onclick=async()=>{
+  if(data.useBuiltIn===false && !data.challenges.length){ if(!confirm("أخفيت التحديات المدمجة ولم تضف تحديات، المستخدمون لن يجدوا أي تحدي. متابعة؟")) return; }
+  $("saveBtn").disabled=true;status("جاري النشر...");
+  try{
+    data.updated=new Date().toISOString();
+    const body={message:"تحديث التحديات من لوحة التحكم",content:b64enc(JSON.stringify(data,null,2)),branch:cfg.branch};
+    if(sha) body.sha=sha;
+    const r=await fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+FILE,{method:"PUT",
+      headers:{"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json","Content-Type":"application/json"},
+      body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok){
+      if(r.status===409) throw new Error("الملف تغيّر من مكان آخر. اضغط «تغيير» ثم اربط من جديد");
+      if(r.status===403||r.status===404) throw new Error("المفتاح ليس له صلاحية الكتابة على المشروع");
+      throw new Error(j.message||("خطأ "+r.status));
+    }
+    sha=j.content.sha; dirty=false;
+    status("تم النشر ✓ سيظهر عند المستخدمين خلال 5 دقائق تقريباً","ok");
+  }catch(e){ status(e.message||"تعذر الحفظ، تأكد من الإنترنت","err"); }
+  $("saveBtn").disabled=false;
+};
+
+$("logoutBtn").onclick=()=>{
+  if(dirty && !confirm("عندك تغييرات غير محفوظة، متابعة؟")) return;
+  $("panel").classList.add("hidden");$("setupBox").classList.remove("hidden");
+};
+$("connectBtn").onclick=connect;
+if($("repo").value && $("token").value) connect();
+</script>
+</body>
+</html>
