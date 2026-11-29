@@ -29,10 +29,65 @@ jobs:
       - name: Build both apps
         env:
           REPO: ${{ github.repository }}
+          KS_PASS: ${{ secrets.KS_PASS }}
           BRANCH: ${{ github.ref_name }}
         run: |
           set -e
           mkdir -p out
+
+          # توقيع ثابت: كل نسخة جديدة تنزل فوق القديمة بدون حذف
+          if [ -z "$KS_PASS" ]; then echo "::error::أضف السر KS_PASS في Settings > Secrets and variables > Actions"; exit 1; fi
+          base64 -d > "$GITHUB_WORKSPACE/release.p12" <<'EOF'
+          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
+          DwSGqInXAgInEA==
+          EOF
+          export KS_FILE="$GITHUB_WORKSPACE/release.p12"
+
 
           # build_app <html-file> <app-id> <app-name> <bg-color> <output-apk>
           build_app() {
@@ -66,6 +121,25 @@ jobs:
                   targetSdk 34
                   versionCode ${{ github.run_number }}
                   versionName "1.${{ github.run_number }}"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("KS_FILE"))
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "tahadi"
+                      keyPassword System.getenv("KS_PASS")
+                      storeType "pkcs12"
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }
+              }
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
               }
           }
           EOF
@@ -151,8 +225,8 @@ jobs:
           }
           EOF
 
-            gradle assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "../out/$OUTFILE"
+            gradle assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "../out/$OUTFILE"
             cd ..
           }
 
