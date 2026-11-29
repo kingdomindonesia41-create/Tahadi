@@ -73,6 +73,20 @@
     <textarea id="announcement" placeholder="مثال: رمضان كريم! تحديات خاصة بالشهر الفضيل 🌙"></textarea>
   </div>
 
+  <!-- ===== كلام الشخصية ===== -->
+  <div class="box">
+    <h2>🗣️ كلام الشخصية في البداية</h2>
+    <p class="hint">اكتب كل جملة في سطر. كل يوم تقول الشخصية جملة، وتمشي بالترتيب ثم ترجع من الأول. إذا تركتها فارغة تقول «بسم الله الرحمن الرحيم».</p>
+    <textarea id="greetings" style="min-height:130px" placeholder="بسم الله الرحمن الرحيم&#10;السلام عليكم! جاهز لتحدي اليوم؟&#10;صباح الخير، لا تنسَ أذكار الصباح 🌅"></textarea>
+    <p class="hint" id="todayGreet" style="margin-top:6px"></p>
+
+    <label style="margin-top:14px">جملة خاصة ليوم معيّن (تتقدم على القائمة في ذلك اليوم)</label>
+    <input type="date" id="spDate" dir="ltr">
+    <input id="spText" placeholder="مثال: عيد مبارك! تقبّل الله منا ومنكم 🎉" style="margin-top:8px">
+    <button class="btn sec" id="spAdd">أضف الجملة الخاصة</button>
+    <div id="spList"></div>
+  </div>
+
   <!-- ===== إضافة تحدي ===== -->
   <div class="box">
     <h2>➕ إضافة تحدي جديد</h2>
@@ -107,7 +121,7 @@ const FILE="challenges.json";
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let cfg={repo:"",branch:"",token:""}, data={useBuiltIn:true,announcement:"",challenges:[]}, sha=null, dirty=false;
+let cfg={repo:"",branch:"",token:""}, data={useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}}, sha=null, dirty=false;
 
 CATS.forEach(c=>{const o=document.createElement("option");o.value=o.textContent=c;$("cat").appendChild(o)});
 $("repo").value=store.get("adm_repo", DEFAULT_REPO.indexOf("_"+"_")===0?"":DEFAULT_REPO);
@@ -131,8 +145,8 @@ async function connect(){
   $("connectBtn").disabled=true;$("connectBtn").textContent="جاري الربط...";
   try{
     const r=await api(FILE);
-    if(r.status===404){ sha=null; data={useBuiltIn:true,announcement:"",challenges:[]}; }
-    else if(r.ok){ const j=await r.json(); sha=j.sha; data=Object.assign({useBuiltIn:true,announcement:"",challenges:[]},JSON.parse(b64dec(j.content))); }
+    if(r.status===404){ sha=null; data={useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}}; }
+    else if(r.ok){ const j=await r.json(); sha=j.sha; data=Object.assign({useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}},JSON.parse(b64dec(j.content))); }
     else if(r.status===401){ throw new Error("المفتاح غير صحيح أو منتهي") }
     else { throw new Error("خطأ "+r.status+" — تأكد من اسم المشروع وصلاحيات المفتاح") }
     store.set("adm_repo",cfg.repo);store.set("adm_branch",cfg.branch);store.set("adm_token",cfg.token);
@@ -144,6 +158,7 @@ async function connect(){
 }
 
 function render(){
+  renderGreetings();
   $("useBuiltIn").checked=data.useBuiltIn!==false;
   $("announcement").value=data.announcement||"";
   $("count").textContent=data.challenges.length;
@@ -169,6 +184,38 @@ $("addBtn").onclick=()=>{
   markDirty();render();
 };
 $("useBuiltIn").onchange=()=>{data.useBuiltIn=$("useBuiltIn").checked;markDirty()};
+
+/* ===== كلام الشخصية ===== */
+const pad=n=>(n<10?"0":"")+n;
+const isoToday=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+function previewGreeting(){
+  const sp=data.specialGreetings||{}, list=(data.greetings||[]);
+  const d=new Date(), n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+  const g = sp[isoToday()] || (list.length ? list[n%list.length] : "بسم الله الرحمن الرحيم");
+  $("todayGreet").textContent="الشخصية تقول اليوم: «"+g+"»";
+}
+function renderGreetings(){
+  if(!Array.isArray(data.greetings)) data.greetings=[];
+  if(!data.specialGreetings||typeof data.specialGreetings!=="object") data.specialGreetings={};
+  if(document.activeElement!==$("greetings")) $("greetings").value=data.greetings.join("\n");
+  const L=$("spList"); L.innerHTML="";
+  Object.keys(data.specialGreetings).sort().forEach(k=>{
+    const d=document.createElement("div");d.className="item";
+    d.innerHTML='<div class="tx"><span class="tag" dir="ltr"></span><div class="t"></div></div><button class="del">حذف</button>';
+    d.querySelector(".tag").textContent=k+(k===isoToday()?" (اليوم)":"");
+    d.querySelector(".t").textContent=data.specialGreetings[k];
+    d.querySelector(".del").onclick=()=>{delete data.specialGreetings[k];markDirty();renderGreetings()};
+    L.appendChild(d);
+  });
+  previewGreeting();
+}
+$("greetings").oninput=()=>{data.greetings=$("greetings").value.split("\n").map(x=>x.trim()).filter(Boolean);markDirty();previewGreeting()};
+$("spDate").value=isoToday();
+$("spAdd").onclick=()=>{
+  const k=$("spDate").value, v=$("spText").value.trim();
+  if(!k||!v){alert("اختر التاريخ واكتب الجملة");return}
+  data.specialGreetings[k]=v; $("spText").value=""; markDirty(); renderGreetings();
+};
 $("announcement").oninput=()=>{data.announcement=$("announcement").value;markDirty()};
 
 $("saveBtn").onclick=async()=>{
