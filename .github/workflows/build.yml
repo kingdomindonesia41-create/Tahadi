@@ -1,1 +1,169 @@
+name: Build APK
 
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build both apps
+        env:
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -e
+          mkdir -p out
+
+          # build_app <html-file> <app-id> <app-name> <bg-color> <output-apk>
+          build_app() {
+            HTML="$1"; APPID="$2"; NAME="$3"; COLOR="$4"; OUTFILE="$5"
+            rm -rf proj && mkdir -p proj && cd proj
+            PKG=app/src/main/java/com/tahadi/web
+            mkdir -p $PKG app/src/main/assets app/src/main/res/drawable
+            sed -e "s|__REPO__|$REPO|g" -e "s|__BRANCH__|$BRANCH|g" "../$HTML" > app/src/main/assets/index.html
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "TahadiApp"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+
+          echo "org.gradle.jvmargs=-Xmx2g" > gradle.properties
+
+          cat > app/build.gradle <<EOF
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.tahadi.web'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "$APPID"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode ${{ github.run_number }}
+                  versionName "1.${{ github.run_number }}"
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:label="$NAME"
+                  android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:windowSoftInputMode="adjustResize"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher.xml <<EOF
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="$COLOR" android:pathData="M54,0a54,54 0 1,0 0.01,0z"/>
+              <path android:fillColor="#E8B949" android:pathData="M54,14a40,40 0 1,0 0.01,0z"/>
+              <path android:fillColor="#1F7A6D" android:pathData="M54,54 L54,18 A36,36 0 0,1 79.5,28.5z"/>
+              <path android:fillColor="#C98B2B" android:pathData="M54,54 L79.5,28.5 A36,36 0 0,1 90,54z"/>
+              <path android:fillColor="#2D5F8B" android:pathData="M54,54 L90,54 A36,36 0 0,1 79.5,79.5z"/>
+              <path android:fillColor="#8A3D62" android:pathData="M54,54 L79.5,79.5 A36,36 0 0,1 54,90z"/>
+              <path android:fillColor="#3F7D3A" android:pathData="M54,54 L54,90 A36,36 0 0,1 28.5,79.5z"/>
+              <path android:fillColor="#B5523B" android:pathData="M54,54 L28.5,79.5 A36,36 0 0,1 18,54z"/>
+              <path android:fillColor="#5B4A8A" android:pathData="M54,54 L18,54 A36,36 0 0,1 28.5,28.5z"/>
+              <path android:fillColor="#2A7F8F" android:pathData="M54,54 L28.5,28.5 A36,36 0 0,1 54,18z"/>
+              <path android:fillColor="#FDF6E3" android:pathData="M54,44a10,10 0 1,0 0.01,0z"/>
+          </vector>
+          EOF
+
+          cat > $PKG/MainActivity.java <<EOF
+          package com.tahadi.web;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+
+              @Override
+              @SuppressWarnings("deprecation")
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().setStatusBarColor(Color.parseColor("$COLOR"));
+                  getWindow().setNavigationBarColor(Color.parseColor("$COLOR"));
+                  web = new WebView(this);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  web.setWebViewClient(new WebViewClient());
+                  web.setBackgroundColor(Color.parseColor("$COLOR"));
+                  setContentView(web);
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          EOF
+
+            gradle assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "../out/$OUTFILE"
+            cd ..
+          }
+
+          build_app index.html com.tahadi.app   "تحدي الأجر"       "#0F3D3E" tahadi-al-ajr.apk
+          if [ -f admin.html ]; then
+            build_app admin.html com.tahadi.admin "لوحة تحكم التحديات" "#1D2B2B" tahadi-admin.apk
+          fi
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: تحدي الأجر - نسخة ${{ github.run_number }}
+          files: out/*.apk
