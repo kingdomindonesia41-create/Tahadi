@@ -1,251 +1,56 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1d2b2b">
-<title>لوحة تحكم تحدي الأجر</title>
-<style>
-  :root{--bg:#1d2b2b;--card:#263838;--gold:#e8b949;--cream:#fdf6e3;--muted:#9fb3b0;--red:#d0574a;--green:#3f9d6a}
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{overflow-x:hidden}
-  body{font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--cream);padding:16px;padding-bottom:110px}
-  h1{font-size:22px;color:var(--gold);margin-bottom:4px}
-  .hint{color:var(--muted);font-size:13px;line-height:1.8}
-  .box{background:var(--card);border-radius:16px;padding:14px;margin-top:14px}
-  .box h2{font-size:17px;margin-bottom:10px;color:var(--gold)}
-  label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
-  input,select,textarea{width:100%;font:inherit;font-size:16px;background:#162222;color:var(--cream);border:1px solid #3a5050;border-radius:10px;padding:10px}
-  textarea{min-height:70px;resize:vertical}
-  .btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--gold);color:#1d2b2b;width:100%;margin-top:12px}
-  .btn.sec{background:#3a5050;color:var(--cream)}
-  .btn:disabled{opacity:.5}
-  .row{display:flex;gap:8px;align-items:center}
-  .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
-  .switch input{width:22px;height:22px}
-  .item{background:#162222;border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;align-items:flex-start}
-  .item .tx{flex:1;line-height:1.7}
-  .item .tx small{display:block;color:var(--muted);font-size:13px}
-  .tag{display:inline-block;background:var(--card);color:var(--gold);border-radius:999px;padding:1px 10px;font-size:12px;margin-bottom:4px}
-  .del{background:var(--red);color:#fff;border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
-  .savebar{position:fixed;bottom:0;left:0;right:0;background:#121d1d;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.4)}
-  .savebar .btn{margin:0}
-  #status{font-size:13px;text-align:center;margin-top:6px;min-height:18px}
-  .ok{color:var(--green)} .err{color:#ff8a7a}
-  .empty{color:var(--muted);text-align:center;padding:14px;font-size:14px}
-  .hidden{display:none}
-</style>
-</head>
-<body>
-
-<h1>⚙️ لوحة تحكم تحدي الأجر</h1>
-<p class="hint">أي تغيير تحفظه هنا يظهر عند كل مستخدمي التطبيق خلال دقائق، عند فتحهم للتطبيق وهم متصلين بالإنترنت.</p>
-
-<!-- ===== الإعداد (مرة واحدة) ===== -->
-<div class="box" id="setupBox">
-  <h2>🔑 الربط مع GitHub</h2>
-  <label>المشروع (اسمك/اسم المشروع)</label>
-  <input id="repo" placeholder="username/tahadi" dir="ltr">
-  <label>الفرع</label>
-  <input id="branch" placeholder="main" dir="ltr">
-  <label>المفتاح السري (Token)</label>
-  <input id="token" type="password" placeholder="github_pat_..." dir="ltr">
-  <p class="hint" style="margin-top:6px">المفتاح يُحفظ على هذا الهاتف فقط. لا تشاركه مع أحد.</p>
-  <button class="btn" id="connectBtn">ربط وتحميل التحديات</button>
-</div>
-
-<div id="panel" class="hidden">
-  <div class="box">
-    <div class="row" style="justify-content:space-between">
-      <span class="hint">مربوط بـ <b id="repoLabel" dir="ltr"></b></span>
-      <button class="del" style="background:#3a5050" id="logoutBtn">تغيير</button>
-    </div>
-  </div>
-
-  <!-- ===== إعدادات عامة ===== -->
-  <div class="box">
-    <h2>📢 إعدادات عامة</h2>
-    <div class="switch">
-      <span>إظهار التحديات المدمجة في التطبيق (24 تحدي)</span>
-      <input type="checkbox" id="useBuiltIn">
-    </div>
-    <label>رسالة تظهر لكل المستخدمين (اتركها فارغة لإخفائها)</label>
-    <textarea id="announcement" placeholder="مثال: رمضان كريم! تحديات خاصة بالشهر الفضيل 🌙"></textarea>
-  </div>
-
-  <!-- ===== كلام الشخصية ===== -->
-  <div class="box">
-    <h2>🗣️ كلام الشخصية في البداية</h2>
-    <p class="hint">اكتب كل جملة في سطر. كل يوم تقول الشخصية جملة، وتمشي بالترتيب ثم ترجع من الأول. إذا تركتها فارغة تقول «بسم الله الرحمن الرحيم».</p>
-    <textarea id="greetings" style="min-height:130px" placeholder="بسم الله الرحمن الرحيم&#10;السلام عليكم! جاهز لتحدي اليوم؟&#10;صباح الخير، لا تنسَ أذكار الصباح 🌅"></textarea>
-    <p class="hint" id="todayGreet" style="margin-top:6px"></p>
-
-    <label style="margin-top:14px">جملة خاصة ليوم معيّن (تتقدم على القائمة في ذلك اليوم)</label>
-    <input type="date" id="spDate" dir="ltr">
-    <input id="spText" placeholder="مثال: عيد مبارك! تقبّل الله منا ومنكم 🎉" style="margin-top:8px">
-    <button class="btn sec" id="spAdd">أضف الجملة الخاصة</button>
-    <div id="spList"></div>
-  </div>
-
-  <!-- ===== إضافة تحدي ===== -->
-  <div class="box">
-    <h2>➕ إضافة تحدي جديد</h2>
-    <label>القسم في العجلة</label>
-    <select id="cat"></select>
-    <label>التحدي</label>
-    <textarea id="t" placeholder="مثال: اقرأ سورة الكهف اليوم"></textarea>
-    <label>الأجر أو الفضل (آية أو حديث أو كلمة تشجيع)</label>
-    <textarea id="r" placeholder="مثال: من قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين"></textarea>
-    <label>المصدر (اختياري)</label>
-    <input id="s" placeholder="مثال: رواه الحاكم">
-    <button class="btn sec" id="addBtn">أضف للقائمة</button>
-  </div>
-
-  <!-- ===== القائمة ===== -->
-  <div class="box">
-    <h2>📋 تحدياتك المضافة (<span id="count">0</span>)</h2>
-    <div id="list"></div>
-  </div>
-
-  <div class="savebar">
-    <button class="btn" id="saveBtn">💾 حفظ ونشر للجميع</button>
-    <div id="status"></div>
-  </div>
-</div>
-
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة الإدارة</title>
+<style>*{box-sizing:border-box}body{font-family:"Noto Naskh Arabic",Tahoma,sans-serif;background:#f3f5f0;margin:0;padding:12px 12px 90px;color:#1d2b2b}
+input,select,textarea{font:inherit;width:100%;padding:8px;margin:3px 0;border:1px solid #556B2F;border-radius:10px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:#556B2F;color:#fff;margin:2px}button.d{background:#b5523b}
+.c{background:#fff;border-radius:14px;padding:12px;margin:8px 0}.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{background:#dfe6d2;color:#1d2b2b}.tabs button.on{background:#556B2F;color:#fff}
+.it{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0002;padding:6px 0;gap:6px}.hid{display:none}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;border-top:2px solid #556B2F;display:flex;gap:8px;align-items:center}#bar button{flex:1;font-size:18px}</style></head><body>
+<div id="pv" class="hid" style="position:fixed;inset:0;background:#000b;overflow:auto;z-index:9;padding:10px"></div><div id="lock" class="c"><h2>🔐 تسجيل الدخول</h2><input id="pin" type="password" placeholder="الرمز السري (أول مرة: اختر رمزاً)"><div id="gh" class="hid"><input id="repo" placeholder="المستودع user/repo" dir="ltr"><input id="tok" type="password" placeholder="github_pat_..." dir="ltr"></div><button onclick="login()">دخول</button></div>
+<div id="app" class="hid"><div class="tabs" id="tb"></div><div id="v"></div>
+<div id="bar"><span id="st" style="flex:2;font-size:13px"></span><button onclick="prev()">👁 معاينة ونشر</button></div></div>
 <script>
-const CATS=["ذِكر","قرآن","صلاة","صدقة","أخلاق","صلة رحم","استغفار","دعاء"];
-const DEFAULT_REPO="__REPO__", DEFAULT_BRANCH="__BRANCH__";
-const FILE="challenges.json";
-
-const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-
-let cfg={repo:"",branch:"",token:""}, data={useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}}, sha=null, dirty=false;
-
-CATS.forEach(c=>{const o=document.createElement("option");o.value=o.textContent=c;$("cat").appendChild(o)});
-$("repo").value=store.get("adm_repo", DEFAULT_REPO.indexOf("_"+"_")===0?"":DEFAULT_REPO);
-$("branch").value=store.get("adm_branch", DEFAULT_BRANCH.indexOf("_"+"_")===0?"main":DEFAULT_BRANCH);
-$("token").value=store.get("adm_token","");
-
-function status(msg,cls){$("status").textContent=msg;$("status").className=cls||""}
-const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
-const b64dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
-function api(path,opt){
-  opt=opt||{};
-  opt.headers=Object.assign({"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json"},opt.headers||{});
-  return fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+path+(opt.method?"":"?ref="+encodeURIComponent(cfg.branch)+"&t="+Date.now()),opt);
-}
-
-async function connect(){
-  cfg.repo=$("repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,"");
-  cfg.branch=$("branch").value.trim()||"main";
-  cfg.token=$("token").value.trim();
-  if(!cfg.repo||!cfg.token){alert("اكتب اسم المشروع والمفتاح");return}
-  $("connectBtn").disabled=true;$("connectBtn").textContent="جاري الربط...";
-  try{
-    const r=await api(FILE);
-    if(r.status===404){ sha=null; data={useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}}; }
-    else if(r.ok){ const j=await r.json(); sha=j.sha; data=Object.assign({useBuiltIn:true,announcement:"",challenges:[],greetings:[],specialGreetings:{}},JSON.parse(b64dec(j.content))); }
-    else if(r.status===401){ throw new Error("المفتاح غير صحيح أو منتهي") }
-    else { throw new Error("خطأ "+r.status+" — تأكد من اسم المشروع وصلاحيات المفتاح") }
-    store.set("adm_repo",cfg.repo);store.set("adm_branch",cfg.branch);store.set("adm_token",cfg.token);
-    $("setupBox").classList.add("hidden");$("panel").classList.remove("hidden");
-    $("repoLabel").textContent=cfg.repo;
-    render(); dirty=false; status(sha?"تم تحميل التحديات ✓":"لا يوجد ملف تحديات بعد. أضف تحدياتك واضغط حفظ","ok");
-  }catch(e){ alert(e.message||"تعذر الاتصال. تأكد من الإنترنت"); }
-  $("connectBtn").disabled=false;$("connectBtn").textContent="ربط وتحميل التحديات";
-}
-
-function render(){
-  renderGreetings();
-  $("useBuiltIn").checked=data.useBuiltIn!==false;
-  $("announcement").value=data.announcement||"";
-  $("count").textContent=data.challenges.length;
-  const L=$("list");L.innerHTML="";
-  if(!data.challenges.length){L.innerHTML='<div class="empty">لم تضف أي تحدي بعد</div>';return}
-  data.challenges.forEach((c,i)=>{
-    const d=document.createElement("div");d.className="item";
-    d.innerHTML=`<div class="tx"><span class="tag"></span><div class="t"></div><small class="r"></small></div><button class="del">حذف</button>`;
-    d.querySelector(".tag").textContent=c.cat;
-    d.querySelector(".t").textContent=c.t;
-    d.querySelector(".r").textContent=c.r+(c.s?" — "+c.s:"");
-    d.querySelector(".del").onclick=()=>{ if(confirm("حذف هذا التحدي؟")){data.challenges.splice(i,1);markDirty();render()} };
-    L.appendChild(d);
-  });
-}
-function markDirty(){dirty=true;status("لديك تغييرات غير محفوظة","err")}
-
-$("addBtn").onclick=()=>{
-  const t=$("t").value.trim(), r=$("r").value.trim();
-  if(!t){alert("اكتب التحدي");return}
-  data.challenges.unshift({cat:$("cat").value,t,r:r||"بارك الله فيك وتقبّل منك",s:$("s").value.trim()});
-  $("t").value=$("r").value=$("s").value="";
-  markDirty();render();
-};
-$("useBuiltIn").onchange=()=>{data.useBuiltIn=$("useBuiltIn").checked;markDirty()};
-
-/* ===== كلام الشخصية ===== */
-const pad=n=>(n<10?"0":"")+n;
-const isoToday=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
-function previewGreeting(){
-  const sp=data.specialGreetings||{}, list=(data.greetings||[]);
-  const d=new Date(), n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
-  const g = sp[isoToday()] || (list.length ? list[n%list.length] : "بسم الله الرحمن الرحيم");
-  $("todayGreet").textContent="الشخصية تقول اليوم: «"+g+"»";
-}
-function renderGreetings(){
-  if(!Array.isArray(data.greetings)) data.greetings=[];
-  if(!data.specialGreetings||typeof data.specialGreetings!=="object") data.specialGreetings={};
-  if(document.activeElement!==$("greetings")) $("greetings").value=data.greetings.join("\n");
-  const L=$("spList"); L.innerHTML="";
-  Object.keys(data.specialGreetings).sort().forEach(k=>{
-    const d=document.createElement("div");d.className="item";
-    d.innerHTML='<div class="tx"><span class="tag" dir="ltr"></span><div class="t"></div></div><button class="del">حذف</button>';
-    d.querySelector(".tag").textContent=k+(k===isoToday()?" (اليوم)":"");
-    d.querySelector(".t").textContent=data.specialGreetings[k];
-    d.querySelector(".del").onclick=()=>{delete data.specialGreetings[k];markDirty();renderGreetings()};
-    L.appendChild(d);
-  });
-  previewGreeting();
-}
-$("greetings").oninput=()=>{data.greetings=$("greetings").value.split("\n").map(x=>x.trim()).filter(Boolean);markDirty();previewGreeting()};
-$("spDate").value=isoToday();
-$("spAdd").onclick=()=>{
-  const k=$("spDate").value, v=$("spText").value.trim();
-  if(!k||!v){alert("اختر التاريخ واكتب الجملة");return}
-  data.specialGreetings[k]=v; $("spText").value=""; markDirty(); renderGreetings();
-};
-$("announcement").oninput=()=>{data.announcement=$("announcement").value;markDirty()};
-
-$("saveBtn").onclick=async()=>{
-  if(data.useBuiltIn===false && !data.challenges.length){ if(!confirm("أخفيت التحديات المدمجة ولم تضف تحديات، المستخدمون لن يجدوا أي تحدي. متابعة؟")) return; }
-  $("saveBtn").disabled=true;status("جاري النشر...");
-  try{
-    data.updated=new Date().toISOString();
-    const body={message:"تحديث التحديات من لوحة التحكم",content:b64enc(JSON.stringify(data,null,2)),branch:cfg.branch};
-    if(sha) body.sha=sha;
-    const r=await fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+FILE,{method:"PUT",
-      headers:{"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json","Content-Type":"application/json"},
-      body:JSON.stringify(body)});
-    const j=await r.json();
-    if(!r.ok){
-      if(r.status===409) throw new Error("الملف تغيّر من مكان آخر. اضغط «تغيير» ثم اربط من جديد");
-      if(r.status===403||r.status===404) throw new Error("المفتاح ليس له صلاحية الكتابة على المشروع");
-      throw new Error(j.message||("خطأ "+r.status));
-    }
-    sha=j.content.sha; dirty=false;
-    status("تم النشر ✓ سيظهر عند المستخدمين خلال 5 دقائق تقريباً","ok");
-  }catch(e){ status(e.message||"تعذر الحفظ، تأكد من الإنترنت","err"); }
-  $("saveBtn").disabled=false;
-};
-
-$("logoutBtn").onclick=()=>{
-  if(dirty && !confirm("عندك تغييرات غير محفوظة، متابعة؟")) return;
-  $("panel").classList.add("hidden");$("setupBox").classList.remove("hidden");
-};
-$("connectBtn").onclick=connect;
-if($("repo").value && $("token").value) connect();
-</script>
-</body>
-</html>
+const $=i=>document.getElementById(i),L=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const FILE="challenges.json",BR="__BRANCH__",SEC=[["home","الرئيسية"],["wheel","العجلة"],["quran","القرآن"],["adhkar","الأذكار"],["audio","الصوتيات"],["news","الإعلانات"]];
+let D={announcements:[],challenges:[],greetings:{},adhkar:{},audio:[],bg:{def:"",schedule:[]},wird:{juz:1},sections:[]},sha=null,tab="news",cfg={};
+const h=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sha256=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+if(!L("pinh"))$("gh").classList.remove("hid");else if(!L("tok"))$("gh").classList.remove("hid");
+async function login(){const p=$("pin").value,hh=await sha256(p);if(!p)return;if(!L("pinh"))W("pinh",hh);else if(L("pinh")!=hh)return alert("رمز خاطئ");
+if($("repo").value)W("repo",$("repo").value.trim());if($("tok").value)W("tok",$("tok").value.trim());cfg={repo:L("repo"),tok:L("tok")};if(!cfg.repo||!cfg.tok)return alert("أدخل المستودع والمفتاح");
+try{const r=await api(FILE+"?ref="+BR+"&t="+Date.now());if(r.ok){const j=await r.json();sha=j.sha;D=Object.assign(D,JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))))}else if(r.status!=404)throw 0}catch(e){return alert("تعذر الاتصال بالمستودع")}
+$("lock").classList.add("hid");$("app").classList.remove("hid");nav()}
+const api=(p,o={})=>fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+p,Object.assign(o,{headers:{Authorization:"Bearer "+cfg.tok,Accept:"application/vnd.github+json"}}));
+function st(m){$("st").textContent=m}
+function nav(){const T=[["news","الإعلانات"],["bg","الخلفيات"],["chal","التحديات"],["phr","العبارات"],["adh","الأذكار"],["aud","الصوتيات"],["sec","الأقسام"],["wd","الورد"]];$("tb").innerHTML=T.map(t=>`<button class="${t[0]==tab?"on":""}" onclick="tab='${t[0]}';nav()">${t[1]}</button>`).join("");$("v").innerHTML="";R[tab]();}
+async function up(file,dir){st("جاري الرفع...");const b=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(file)});const n=dir+"/"+Date.now()+"_"+file.name.replace(/[^\w.]/g,"_");const r=await api(n,{method:"PUT",body:JSON.stringify({message:"upload",content:b,branch:BR})});if(!r.ok){st("فشل الرفع (الحجم؟)");return null}st("تم الرفع ✓");return`https://raw.githubusercontent.com/${cfg.repo}/${BR}/${n}`}
+const card=h=>{const d=document.createElement("div");d.className="c";d.innerHTML=h;$("v").appendChild(d);return d};
+const lst=(a,f,del,ed)=>a.map((x,i)=>`<div class="it"><span>${f(x)}</span><span>${ed?`<button onclick="${ed}(${i})">تعديل</button>`:""}<button class="d" onclick="${del}(${i})">حذف</button></span></div>`).join("")||"—";
+const SL=()=>SEC.concat(D.sections.map(s=>["cs_"+s.id,s.name]));
+const R={
+news(){const c=card(`<h3>إعلان / تحديث</h3><input id="a1" placeholder="العنوان"><input id="a2" placeholder="الوصف (اختياري)"><input id="a3" placeholder="رابط التحميل" dir="ltr"><button onclick="D.announcements.unshift({id:Date.now(),title:a1.value,desc:a2.value,url:a3.value});nav()">إضافة</button>`);card(lst(D.announcements,x=>h(x.title),"dn","en"))},
+bg(){card(`<h3>الخلفية الموحدة</h3><input type="file" accept="image/*" onchange="upBg(this,'def')"><small>${h(D.bg.def||"لا توجد")}</small> ${D.bg.def?`<img src="${h(D.bg.def)}" width="100"><button class="d" onclick="D.bg.def='';nav()">حذف</button>`:""}`);
+card(`<h3>جدولة خلفية</h3><input type="datetime-local" id="bd"><input type="file" accept="image/*" id="bf"><button onclick="schBg()">إضافة للجدول</button>`);card(lst(D.bg.schedule,x=>`<img src="${h(x.url)}" width="50"> ${h(x.at)}`,"db"))},
+chal(){card(`<h3>تحدٍ جديد</h3><input id="t1" placeholder="نص التحدي"><button onclick="D.challenges.push({t:t1.value});nav()">إضافة</button>`);card(lst(D.challenges,x=>h(x.t),"dc","ec"))},
+phr(){card(`<h3>عبارات الشخصية</h3><select id="p1">${SL().map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("")}</select><input id="p2" placeholder="العبارة"><button onclick="(D.greetings[p1.value]=D.greetings[p1.value]||[]).push(p2.value);nav()">إضافة</button>`);
+Object.keys(D.greetings).forEach(k=>card(`<b>${(SL().find(s=>s[0]==k)||[0,k])[1]}</b>`+D.greetings[k].map((g,i)=>`<div class="it"><span>${h(g)}</span><button class="d" onclick="D.greetings['${k}'].splice(${i},1);nav()">حذف</button></div>`).join("")))},
+adh(){card(`<h3>ذكر جديد</h3><input id="z1" placeholder="القسم (الصباح، المساء، النوم، الاستيقاظ، بعد الصلاة)"><textarea id="z2" placeholder="نص الذكر"></textarea><input id="z3" type="number" value="1"><button onclick="(D.adhkar[z1.value]=D.adhkar[z1.value]||[]).push({t:z2.value,n:+z3.value});nav()">إضافة</button>`);
+Object.keys(D.adhkar).forEach(k=>card(`<b>${h(k)}</b>`+D.adhkar[k].map((g,i)=>`<div class="it"><span>${h(g.t)} (${g.n})</span><button class="d" onclick="D.adhkar['${k}'].splice(${i},1);nav()">حذف</button></div>`).join("")))},
+aud(){card(`<h3>قسم صوتي جديد</h3><input id="s1" placeholder="اسم القسم"><button onclick="D.audio.push({name:s1.value,items:[]});nav()">إنشاء</button>`);
+if(D.audio.length)card(`<h3>ملف MP3</h3><select id="s2">${D.audio.map((s,i)=>`<option value="${i}">${h(s.name)}</option>`).join("")}</select><input id="s3" placeholder="العنوان"><input id="s4" placeholder="القارئ/المنشد"><input id="s5" placeholder="رابط MP3 مباشر" dir="ltr"><input type="file" accept="audio/*" id="s6"><button onclick="addAu()">إضافة</button>`);
+D.audio.forEach((s,si)=>card(`<b>${h(s.name)}</b> <button class="d" onclick="D.audio.splice(${si},1);nav()">حذف القسم</button>`+s.items.map((x,i)=>`<div class="it"><span>${h(x.t)} — ${h(x.a||"")}</span><span><button onclick="ea(${si},${i})">تعديل</button><button class="d" onclick="D.audio[${si}].items.splice(${i},1);nav()">حذف</button></span></div>`).join("")))},
+wd(){card(`<h3>الورد اليومي (عدد الأجزاء في اليوم)</h3><input type="number" min="1" max="30" value="${D.wird.juz||1}" oninput="D.wird.juz=+this.value||1">`)},
+sec(){card(`<h3>قسم جديد</h3><input id="n1" placeholder="اسم القسم"><input id="n2" placeholder="أيقونة (إيموجي)" maxlength="2"><button onclick="D.sections.push({id:'s'+Date.now(),name:n1.value,icon:n2.value||'📌',items:[]});nav()">إنشاء</button>`);
+if(D.sections.length)card(`<h3>محتوى قسم</h3><select id="n3">${D.sections.map((s,i)=>`<option value="${i}">${h(s.name)}</option>`).join("")}</select><input id="n4" placeholder="العنوان"><textarea id="n5" placeholder="النص"></textarea><input id="n6" placeholder="رابط (اختياري)" dir="ltr"><button onclick="D.sections[n3.value].items.push({t:n4.value,b:n5.value,u:n6.value});nav()">إضافة</button>`);
+D.sections.forEach((s,si)=>card(`<b>${s.icon} ${h(s.name)}</b> <button onclick="rn(${si})">اسم</button><button class="d" onclick="if(confirm('حذف القسم؟')){D.sections.splice(${si},1);nav()}">حذف القسم</button>`+s.items.map((x,i)=>`<div class="it"><span>${h(x.t)}</span><button class="d" onclick="D.sections[${si}].items.splice(${i},1);nav()">حذف</button></div>`).join("")))}};
+function rn(i){const n=prompt("الاسم الجديد",D.sections[i].name);if(n){D.sections[i].name=n;nav()}}
+function en(i){const x=D.announcements.splice(i,1)[0];nav();a1.value=x.title;a2.value=x.desc||"";a3.value=x.url||""}
+function ec(i){const x=D.challenges.splice(i,1)[0];nav();t1.value=x.t}
+function ea(si,i){const x=D.audio[si].items.splice(i,1)[0];nav();s2.value=si;s3.value=x.t;s4.value=x.a||"";s5.value=x.u}
+function prev(){const sc=D.bg.schedule.filter(x=>new Date(x.at)<=Date.now()).sort((a,b)=>new Date(b.at)-new Date(a.at))[0],u=sc?sc.url:D.bg.def;
+$("pv").innerHTML=`<div class="c"><h3>👁 معاينة قبل النشر</h3>${u?`<img src="${h(u)}" style="width:100%;border-radius:10px">`:"<p>لا توجد خلفية</p>"}<p>📢 إعلانات: ${D.announcements.length}${D.announcements[0]?" — "+h(D.announcements[0].title):""}</p><p>🎯 تحديات: ${D.challenges.length}</p><p>💬 ${Object.keys(D.greetings).map(k=>((SL().find(s=>s[0]==k)||[0,k])[1])+": "+D.greetings[k].length).join("، ")||"لا عبارات"}</p><p>📿 أذكار: ${Object.keys(D.adhkar).map(k=>h(k)+" ("+D.adhkar[k].length+")").join("، ")||"الافتراضية"}</p><p>🎧 ${D.audio.map(s=>h(s.name)+" ("+s.items.length+")").join("، ")||"—"}</p><p>📚 أقسام جديدة: ${D.sections.map(s=>h(s.name)).join("، ")||"—"}</p><p>📖 الورد: ${D.wird.juz||1} جزء يومياً</p><button onclick="pub()">✓ تأكيد النشر</button><button class="d" onclick="$('pv').classList.add('hid')">إلغاء</button></div>`;$("pv").classList.remove("hid")}
+function dn(i){D.announcements.splice(i,1);nav()}function dc(i){D.challenges.splice(i,1);nav()}function db(i){D.bg.schedule.splice(i,1);nav()}
+async function upBg(el,k){const u=await up(el.files[0],"media");if(u){D.bg[k]=u;nav()}}
+async function schBg(){const f=$("bf").files[0];if(!f||!$("bd").value)return alert("اختر التاريخ والصورة");const u=await up(f,"media");if(u){D.bg.schedule.push({at:new Date($("bd").value).toISOString(),url:u});nav()}}
+async function addAu(){let u=$("s5").value;if($("s6").files[0])u=await up($("s6").files[0],"media");if(!u||!$("s3").value)return alert("العنوان والملف مطلوبان");D.audio[$("s2").value].items.push({t:$("s3").value,a:$("s4").value,u});nav()}
+async function pub(){$("pv").classList.add("hid");st("جاري النشر...");D.updated=new Date().toISOString();const r=await api(FILE,{method:"PUT",body:JSON.stringify({message:"admin update",content:btoa(unescape(encodeURIComponent(JSON.stringify(D,null,1)))),branch:BR,sha:sha||undefined})});const j=await r.json();if(!r.ok)return st(r.status==409?"تعارض: أعد الدخول":"فشل: "+(j.message||r.status));sha=j.content.sha;st("تم النشر ✓")}
+</script></body></html>
