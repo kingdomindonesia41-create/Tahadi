@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#556B2F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="تحدي الأجر">
 <title>تحدي الأجر</title>
 <style>
   :root{ /* نمط الأولاد: أخضر زيتي + أبيض */
@@ -860,6 +864,16 @@ function updatePlayerUI(){
   $("pRepeat").classList.toggle("on",player.repeat!=="off"); $("pRepeat").textContent=player.repeat==="one"?"🔂":"🔁";
   $("pRepeatLabel").textContent={off:"التكرار: متوقف",one:"التكرار: هذا المقطع",all:"التكرار: القائمة كاملة"}[player.repeat];
   try{ BR&&BR.mediaUpdate&&BR.mediaUpdate(playing,t.title,t.artist||player.section||"تحدي الأجر"); }catch(e){}
+  // أزرار التحكم في شاشة القفل للآيفون والمتصفحات
+  try{ if(!BR&&"mediaSession" in navigator){
+    navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||player.section||"تحدي الأجر",album:"تحدي الأجر"});
+    navigator.mediaSession.playbackState=playing?"playing":"paused";
+    if(!updatePlayerUI._ms){ updatePlayerUI._ms=1;
+      navigator.mediaSession.setActionHandler("play",()=>audio.play().catch(()=>{}));
+      navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack",prevTrack);
+      navigator.mediaSession.setActionHandler("nexttrack",()=>nextTrack(true)); }
+  } }catch(e){}
 }
 window.__media=function(a){
   const acts={play:()=>audio.play().catch(()=>{}),pause:()=>audio.pause(),toggle:togglePlay,next:()=>nextTrack(true),prev:prevTrack,stop:()=>audio.pause()};
