@@ -1,56 +1,642 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة الإدارة</title>
-<style>*{box-sizing:border-box}body{font-family:"Noto Naskh Arabic",Tahoma,sans-serif;background:#f3f5f0;margin:0;padding:12px 12px 90px;color:#1d2b2b}
-input,select,textarea{font:inherit;width:100%;padding:8px;margin:3px 0;border:1px solid #556B2F;border-radius:10px}
-button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:#556B2F;color:#fff;margin:2px}button.d{background:#b5523b}
-.c{background:#fff;border-radius:14px;padding:12px;margin:8px 0}.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{background:#dfe6d2;color:#1d2b2b}.tabs button.on{background:#556B2F;color:#fff}
-.it{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0002;padding:6px 0;gap:6px}.hid{display:none}
-#bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;border-top:2px solid #556B2F;display:flex;gap:8px;align-items:center}#bar button{flex:1;font-size:18px}</style></head><body>
-<div id="pv" class="hid" style="position:fixed;inset:0;background:#000b;overflow:auto;z-index:9;padding:10px"></div><div id="lock" class="c"><h2>🔐 تسجيل الدخول</h2><input id="pin" type="password" placeholder="الرمز السري (أول مرة: اختر رمزاً)"><div id="gh" class="hid"><input id="repo" placeholder="المستودع user/repo" dir="ltr"><input id="tok" type="password" placeholder="github_pat_..." dir="ltr"></div><button onclick="login()">دخول</button></div>
-<div id="app" class="hid"><div class="tabs" id="tb"></div><div id="v"></div>
-<div id="bar"><span id="st" style="flex:2;font-size:13px"></span><button onclick="prev()">👁 معاينة ونشر</button></div></div>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#2f3b22">
+<title>لوحة تحكم تحدي الأجر</title>
+<style>
+  :root{--p:#556B2F;--pd:#3f5122;--pl:#eef2e6;--ink:#1f2a17;--muted:#6b7563;--line:#e3e8da;--bg:#f6f8f2;--red:#c94b3f;--ok:#2e8b57}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  body{font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  header{position:sticky;top:0;z-index:20;background:#2f3b22;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  header h1{font-size:18px}
+  header .st{font-size:12px;background:rgba(255,255,255,.15);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  main{padding:14px 14px 20px;max-width:620px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .h2{font-size:18px;font-weight:800;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.8}
+  label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted);font-weight:700}
+  input,select,textarea{width:100%;font:inherit;font-size:16px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  textarea{min-height:76px;resize:vertical;line-height:1.7}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;border-radius:12px;padding:11px 16px;background:var(--p);color:#fff}
+  .btn.light{background:var(--pl);color:var(--p)}
+  .btn.red{background:var(--red);color:#fff}
+  .btn.block{width:100%;margin-top:10px}
+  .btn:disabled{opacity:.5}
+  .sm{font-size:13px;padding:6px 10px;border-radius:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  .between{justify-content:space-between}
+  .wrap{flex-wrap:wrap}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 8px;text-align:center;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .tile .ic{font-size:28px}
+  .tile small{font-weight:400;color:var(--muted);font-size:12px}
+  .item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+  .item .t{font-weight:700;line-height:1.7}
+  .item .s{color:var(--muted);font-size:13px;line-height:1.7;margin-top:2px;white-space:pre-line}
+  .tag{display:inline-block;background:var(--pl);color:var(--p);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+  .tag.on{background:var(--ok);color:#fff}
+  .back{color:var(--p);font-weight:800;margin-bottom:10px;display:inline-block}
+  .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+  .switch input{width:24px;height:24px;flex:none}
+  .savebar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;box-shadow:0 -6px 20px rgba(0,0,0,.08);z-index:30}
+  #status{font-size:13px;text-align:center;margin-top:6px;min-height:18px;color:var(--muted)}
+  .ok{color:var(--ok)!important} .err{color:var(--red)!important}
+  .empty{color:var(--muted);text-align:center;padding:18px;font-size:14px}
+  .hidden{display:none!important}
+  .thumb{width:72px;height:110px;border-radius:10px;object-fit:cover;background:#ddd;flex:none}
+  .phone{width:200px;height:400px;margin:10px auto;border-radius:28px;border:6px solid #222;overflow:hidden;position:relative;background:#f6f8f2 center/cover}
+  .phone .ov{position:absolute;inset:0;background:rgba(255,255,255,.35)}
+  .phone .bar{position:absolute;top:0;left:0;right:0;height:34px;background:rgba(255,255,255,.92);font-size:11px;font-weight:800;color:var(--p);display:flex;align-items:center;justify-content:center}
+  .phone .c{position:absolute;left:10px;right:10px;height:60px;border-radius:12px;background:rgba(255,255,255,.9)}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:22px;padding:20px 16px;width:100%;max-width:420px;max-height:88vh;overflow:auto;border-top:6px solid var(--p)}
+  .yprev{background:var(--p);color:#fff;border-radius:14px;padding:12px;line-height:1.8;min-height:50px}
+  .yprev b{background:rgba(255,255,255,.2);border-radius:999px;padding:1px 9px;font-size:12px;margin-left:6px}
+  .prog{font-size:13px;color:var(--p);margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1>⚙️ لوحة تحكم تحدي الأجر</h1><span class="st" id="hstat">غير مربوط</span></header>
+<main id="view"></main>
+<div class="savebar hidden" id="savebar">
+  <button class="btn block" style="margin:0" id="saveBtn">💾 نشر التغييرات للجميع</button>
+  <div id="status"></div>
+</div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
 <script>
-const $=i=>document.getElementById(i),L=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const FILE="challenges.json",BR="__BRANCH__",SEC=[["home","الرئيسية"],["wheel","العجلة"],["quran","القرآن"],["adhkar","الأذكار"],["audio","الصوتيات"],["news","الإعلانات"]];
-let D={announcements:[],challenges:[],greetings:{},adhkar:{},audio:[],bg:{def:"",schedule:[]},wird:{juz:1},sections:[]},sha=null,tab="news",cfg={};
-const h=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const sha256=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-if(!L("pinh"))$("gh").classList.remove("hid");else if(!L("tok"))$("gh").classList.remove("hid");
-async function login(){const p=$("pin").value,hh=await sha256(p);if(!p)return;if(!L("pinh"))W("pinh",hh);else if(L("pinh")!=hh)return alert("رمز خاطئ");
-if($("repo").value)W("repo",$("repo").value.trim());if($("tok").value)W("tok",$("tok").value.trim());cfg={repo:L("repo"),tok:L("tok")};if(!cfg.repo||!cfg.tok)return alert("أدخل المستودع والمفتاح");
-try{const r=await api(FILE+"?ref="+BR+"&t="+Date.now());if(r.ok){const j=await r.json();sha=j.sha;D=Object.assign(D,JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))))}else if(r.status!=404)throw 0}catch(e){return alert("تعذر الاتصال بالمستودع")}
-$("lock").classList.add("hid");$("app").classList.remove("hid");nav()}
-const api=(p,o={})=>fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+p,Object.assign(o,{headers:{Authorization:"Bearer "+cfg.tok,Accept:"application/vnd.github+json"}}));
-function st(m){$("st").textContent=m}
-function nav(){const T=[["news","الإعلانات"],["bg","الخلفيات"],["chal","التحديات"],["phr","العبارات"],["adh","الأذكار"],["aud","الصوتيات"],["sec","الأقسام"],["wd","الورد"]];$("tb").innerHTML=T.map(t=>`<button class="${t[0]==tab?"on":""}" onclick="tab='${t[0]}';nav()">${t[1]}</button>`).join("");$("v").innerHTML="";R[tab]();}
-async function up(file,dir){st("جاري الرفع...");const b=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(file)});const n=dir+"/"+Date.now()+"_"+file.name.replace(/[^\w.]/g,"_");const r=await api(n,{method:"PUT",body:JSON.stringify({message:"upload",content:b,branch:BR})});if(!r.ok){st("فشل الرفع (الحجم؟)");return null}st("تم الرفع ✓");return`https://raw.githubusercontent.com/${cfg.repo}/${BR}/${n}`}
-const card=h=>{const d=document.createElement("div");d.className="c";d.innerHTML=h;$("v").appendChild(d);return d};
-const lst=(a,f,del,ed)=>a.map((x,i)=>`<div class="it"><span>${f(x)}</span><span>${ed?`<button onclick="${ed}(${i})">تعديل</button>`:""}<button class="d" onclick="${del}(${i})">حذف</button></span></div>`).join("")||"—";
-const SL=()=>SEC.concat(D.sections.map(s=>["cs_"+s.id,s.name]));
-const R={
-news(){const c=card(`<h3>إعلان / تحديث</h3><input id="a1" placeholder="العنوان"><input id="a2" placeholder="الوصف (اختياري)"><input id="a3" placeholder="رابط التحميل" dir="ltr"><button onclick="D.announcements.unshift({id:Date.now(),title:a1.value,desc:a2.value,url:a3.value});nav()">إضافة</button>`);card(lst(D.announcements,x=>h(x.title),"dn","en"))},
-bg(){card(`<h3>الخلفية الموحدة</h3><input type="file" accept="image/*" onchange="upBg(this,'def')"><small>${h(D.bg.def||"لا توجد")}</small> ${D.bg.def?`<img src="${h(D.bg.def)}" width="100"><button class="d" onclick="D.bg.def='';nav()">حذف</button>`:""}`);
-card(`<h3>جدولة خلفية</h3><input type="datetime-local" id="bd"><input type="file" accept="image/*" id="bf"><button onclick="schBg()">إضافة للجدول</button>`);card(lst(D.bg.schedule,x=>`<img src="${h(x.url)}" width="50"> ${h(x.at)}`,"db"))},
-chal(){card(`<h3>تحدٍ جديد</h3><input id="t1" placeholder="نص التحدي"><button onclick="D.challenges.push({t:t1.value});nav()">إضافة</button>`);card(lst(D.challenges,x=>h(x.t),"dc","ec"))},
-phr(){card(`<h3>عبارات الشخصية</h3><select id="p1">${SL().map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("")}</select><input id="p2" placeholder="العبارة"><button onclick="(D.greetings[p1.value]=D.greetings[p1.value]||[]).push(p2.value);nav()">إضافة</button>`);
-Object.keys(D.greetings).forEach(k=>card(`<b>${(SL().find(s=>s[0]==k)||[0,k])[1]}</b>`+D.greetings[k].map((g,i)=>`<div class="it"><span>${h(g)}</span><button class="d" onclick="D.greetings['${k}'].splice(${i},1);nav()">حذف</button></div>`).join("")))},
-adh(){card(`<h3>ذكر جديد</h3><input id="z1" placeholder="القسم (الصباح، المساء، النوم، الاستيقاظ، بعد الصلاة)"><textarea id="z2" placeholder="نص الذكر"></textarea><input id="z3" type="number" value="1"><button onclick="(D.adhkar[z1.value]=D.adhkar[z1.value]||[]).push({t:z2.value,n:+z3.value});nav()">إضافة</button>`);
-Object.keys(D.adhkar).forEach(k=>card(`<b>${h(k)}</b>`+D.adhkar[k].map((g,i)=>`<div class="it"><span>${h(g.t)} (${g.n})</span><button class="d" onclick="D.adhkar['${k}'].splice(${i},1);nav()">حذف</button></div>`).join("")))},
-aud(){card(`<h3>قسم صوتي جديد</h3><input id="s1" placeholder="اسم القسم"><button onclick="D.audio.push({name:s1.value,items:[]});nav()">إنشاء</button>`);
-if(D.audio.length)card(`<h3>ملف MP3</h3><select id="s2">${D.audio.map((s,i)=>`<option value="${i}">${h(s.name)}</option>`).join("")}</select><input id="s3" placeholder="العنوان"><input id="s4" placeholder="القارئ/المنشد"><input id="s5" placeholder="رابط MP3 مباشر" dir="ltr"><input type="file" accept="audio/*" id="s6"><button onclick="addAu()">إضافة</button>`);
-D.audio.forEach((s,si)=>card(`<b>${h(s.name)}</b> <button class="d" onclick="D.audio.splice(${si},1);nav()">حذف القسم</button>`+s.items.map((x,i)=>`<div class="it"><span>${h(x.t)} — ${h(x.a||"")}</span><span><button onclick="ea(${si},${i})">تعديل</button><button class="d" onclick="D.audio[${si}].items.splice(${i},1);nav()">حذف</button></span></div>`).join("")))},
-wd(){card(`<h3>الورد اليومي (عدد الأجزاء في اليوم)</h3><input type="number" min="1" max="30" value="${D.wird.juz||1}" oninput="D.wird.juz=+this.value||1">`)},
-sec(){card(`<h3>قسم جديد</h3><input id="n1" placeholder="اسم القسم"><input id="n2" placeholder="أيقونة (إيموجي)" maxlength="2"><button onclick="D.sections.push({id:'s'+Date.now(),name:n1.value,icon:n2.value||'📌',items:[]});nav()">إنشاء</button>`);
-if(D.sections.length)card(`<h3>محتوى قسم</h3><select id="n3">${D.sections.map((s,i)=>`<option value="${i}">${h(s.name)}</option>`).join("")}</select><input id="n4" placeholder="العنوان"><textarea id="n5" placeholder="النص"></textarea><input id="n6" placeholder="رابط (اختياري)" dir="ltr"><button onclick="D.sections[n3.value].items.push({t:n4.value,b:n5.value,u:n6.value});nav()">إضافة</button>`);
-D.sections.forEach((s,si)=>card(`<b>${s.icon} ${h(s.name)}</b> <button onclick="rn(${si})">اسم</button><button class="d" onclick="if(confirm('حذف القسم؟')){D.sections.splice(${si},1);nav()}">حذف القسم</button>`+s.items.map((x,i)=>`<div class="it"><span>${h(x.t)}</span><button class="d" onclick="D.sections[${si}].items.splice(${i},1);nav()">حذف</button></div>`).join("")))}};
-function rn(i){const n=prompt("الاسم الجديد",D.sections[i].name);if(n){D.sections[i].name=n;nav()}}
-function en(i){const x=D.announcements.splice(i,1)[0];nav();a1.value=x.title;a2.value=x.desc||"";a3.value=x.url||""}
-function ec(i){const x=D.challenges.splice(i,1)[0];nav();t1.value=x.t}
-function ea(si,i){const x=D.audio[si].items.splice(i,1)[0];nav();s2.value=si;s3.value=x.t;s4.value=x.a||"";s5.value=x.u}
-function prev(){const sc=D.bg.schedule.filter(x=>new Date(x.at)<=Date.now()).sort((a,b)=>new Date(b.at)-new Date(a.at))[0],u=sc?sc.url:D.bg.def;
-$("pv").innerHTML=`<div class="c"><h3>👁 معاينة قبل النشر</h3>${u?`<img src="${h(u)}" style="width:100%;border-radius:10px">`:"<p>لا توجد خلفية</p>"}<p>📢 إعلانات: ${D.announcements.length}${D.announcements[0]?" — "+h(D.announcements[0].title):""}</p><p>🎯 تحديات: ${D.challenges.length}</p><p>💬 ${Object.keys(D.greetings).map(k=>((SL().find(s=>s[0]==k)||[0,k])[1])+": "+D.greetings[k].length).join("، ")||"لا عبارات"}</p><p>📿 أذكار: ${Object.keys(D.adhkar).map(k=>h(k)+" ("+D.adhkar[k].length+")").join("، ")||"الافتراضية"}</p><p>🎧 ${D.audio.map(s=>h(s.name)+" ("+s.items.length+")").join("، ")||"—"}</p><p>📚 أقسام جديدة: ${D.sections.map(s=>h(s.name)).join("، ")||"—"}</p><p>📖 الورد: ${D.wird.juz||1} جزء يومياً</p><button onclick="pub()">✓ تأكيد النشر</button><button class="d" onclick="$('pv').classList.add('hid')">إلغاء</button></div>`;$("pv").classList.remove("hid")}
-function dn(i){D.announcements.splice(i,1);nav()}function dc(i){D.challenges.splice(i,1);nav()}function db(i){D.bg.schedule.splice(i,1);nav()}
-async function upBg(el,k){const u=await up(el.files[0],"media");if(u){D.bg[k]=u;nav()}}
-async function schBg(){const f=$("bf").files[0];if(!f||!$("bd").value)return alert("اختر التاريخ والصورة");const u=await up(f,"media");if(u){D.bg.schedule.push({at:new Date($("bd").value).toISOString(),url:u});nav()}}
-async function addAu(){let u=$("s5").value;if($("s6").files[0])u=await up($("s6").files[0],"media");if(!u||!$("s3").value)return alert("العنوان والملف مطلوبان");D.audio[$("s2").value].items.push({t:$("s3").value,a:$("s4").value,u});nav()}
-async function pub(){$("pv").classList.add("hid");st("جاري النشر...");D.updated=new Date().toISOString();const r=await api(FILE,{method:"PUT",body:JSON.stringify({message:"admin update",content:btoa(unescape(encodeURIComponent(JSON.stringify(D,null,1)))),branch:BR,sha:sha||undefined})});const j=await r.json();if(!r.ok)return st(r.status==409?"تعارض: أعد الدخول":"فشل: "+(j.message||r.status));sha=j.content.sha;st("تم النشر ✓")}
-</script></body></html>
+/* ================= بيانات مدمجة مشتركة ================= */
+const CATS = [
+  {name:"ذِكر",icon:"📿"},{name:"قرآن",icon:"📖"},{name:"صلاة",icon:"🕌"},{name:"صدقة",icon:"💰"},
+  {name:"أخلاق",icon:"😊"},{name:"صلة رحم",icon:"🏡"},{name:"استغفار",icon:"🤍"},{name:"دعاء",icon:"🤲"}
+];
+
+const SURAHS = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+"هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+"الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+"لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+"فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+"الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+"الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+"نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+"التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+"الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+"القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+"المسد","الإخلاص","الفلق","الناس"];
+const AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,
+34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,
+28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+const _KURSI = "الله لا إله إلا هو الحي القيوم، لا تأخذه سنة ولا نوم، له ما في السماوات وما في الأرض، من ذا الذي يشفع عنده إلا بإذنه، يعلم ما بين أيديهم وما خلفهم، ولا يحيطون بشيء من علمه إلا بما شاء، وسع كرسيه السماوات والأرض، ولا يئوده حفظهما، وهو العلي العظيم";
+const _IKHLAS = "بسم الله الرحمن الرحيم: قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوا أحد";
+const _FALAQ = "بسم الله الرحمن الرحيم: قل أعوذ برب الفلق، من شر ما خلق، ومن شر غاسق إذا وقب، ومن شر النفاثات في العقد، ومن شر حاسد إذا حسد";
+const _NAS = "بسم الله الرحمن الرحيم: قل أعوذ برب الناس، ملك الناس، إله الناس، من شر الوسواس الخناس، الذي يوسوس في صدور الناس، من الجنة والناس";
+const _SAYYID = "اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت";
+
+const ATHKAR_DEFAULT = {
+  morning:{name:"أذكار الصباح", icon:"🌅", items:[
+    {t:_KURSI, n:1, s:"آية الكرسي"},
+    {t:_IKHLAS, n:3, s:"سورة الإخلاص"},
+    {t:_FALAQ, n:3, s:"سورة الفلق"},
+    {t:_NAS, n:3, s:"سورة الناس"},
+    {t:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذا اليوم وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر", n:1, s:"رواه مسلم"},
+    {t:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور", n:1, s:"رواه الترمذي"},
+    {t:_SAYYID, n:1, s:"سيد الاستغفار - رواه البخاري"},
+    {t:"بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم", n:3, s:"رواه أبو داود والترمذي"},
+    {t:"رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبيا", n:3, s:"رواه أبو داود"},
+    {t:"حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم", n:7, s:"رواه أبو داود"},
+    {t:"يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله، ولا تكلني إلى نفسي طرفة عين", n:1, s:"رواه النسائي والحاكم"},
+    {t:"سبحان الله وبحمده", n:100, s:"رواه مسلم"},
+    {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", n:10, s:"رواه أحمد"}
+  ]},
+  evening:{name:"أذكار المساء", icon:"🌙", items:[
+    {t:_KURSI, n:1, s:"آية الكرسي"},
+    {t:_IKHLAS, n:3, s:"سورة الإخلاص"},
+    {t:_FALAQ, n:3, s:"سورة الفلق"},
+    {t:_NAS, n:3, s:"سورة الناس"},
+    {t:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذه الليلة وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة وشر ما بعدها، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر", n:1, s:"رواه مسلم"},
+    {t:"اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير", n:1, s:"رواه الترمذي"},
+    {t:_SAYYID, n:1, s:"سيد الاستغفار - رواه البخاري"},
+    {t:"أعوذ بكلمات الله التامات من شر ما خلق", n:3, s:"رواه مسلم"},
+    {t:"بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم", n:3, s:"رواه أبو داود والترمذي"},
+    {t:"رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبيا", n:3, s:"رواه أبو داود"},
+    {t:"حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم", n:7, s:"رواه أبو داود"},
+    {t:"سبحان الله وبحمده", n:100, s:"رواه مسلم"}
+  ]},
+  sleep:{name:"أذكار النوم", icon:"🛏️", items:[
+    {t:"باسمك اللهم أموت وأحيا", n:1, s:"رواه البخاري"},
+    {t:_KURSI, n:1, s:"آية الكرسي"},
+    {t:"يجمع كفيه ثم ينفث فيهما ويقرأ: الإخلاص والفلق والناس، ثم يمسح بهما ما استطاع من جسده", n:3, s:"رواه البخاري"},
+    {t:"آمن الرسول بما أنزل إليه من ربه والمؤمنون، كل آمن بالله وملائكته وكتبه ورسله، لا نفرق بين أحد من رسله، وقالوا سمعنا وأطعنا غفرانك ربنا وإليك المصير، لا يكلف الله نفسا إلا وسعها، لها ما كسبت وعليها ما اكتسبت، ربنا لا تؤاخذنا إن نسينا أو أخطأنا، ربنا ولا تحمل علينا إصرا كما حملته على الذين من قبلنا، ربنا ولا تحملنا ما لا طاقة لنا به، واعف عنا واغفر لنا وارحمنا، أنت مولانا فانصرنا على القوم الكافرين", n:1, s:"آخر آيتين من سورة البقرة - متفق عليه"},
+    {t:"اللهم قني عذابك يوم تبعث عبادك", n:3, s:"رواه أبو داود"},
+    {t:"سبحان الله", n:33, s:"متفق عليه"},
+    {t:"الحمد لله", n:33, s:"متفق عليه"},
+    {t:"الله أكبر", n:34, s:"متفق عليه"}
+  ]},
+  wake:{name:"أذكار الاستيقاظ", icon:"☀️", items:[
+    {t:"الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور", n:1, s:"رواه البخاري"},
+    {t:"الحمد لله الذي عافاني في جسدي، ورد علي روحي، وأذن لي بذكره", n:1, s:"رواه الترمذي"},
+    {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر، ولا حول ولا قوة إلا بالله العلي العظيم، رب اغفر لي", n:1, s:"رواه البخاري"}
+  ]},
+  prayer:{name:"أذكار بعد الصلاة", icon:"🕌", items:[
+    {t:"أستغفر الله", n:3, s:"رواه مسلم"},
+    {t:"اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام", n:1, s:"رواه مسلم"},
+    {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد", n:1, s:"متفق عليه"},
+    {t:"سبحان الله", n:33, s:"رواه مسلم"},
+    {t:"الحمد لله", n:33, s:"رواه مسلم"},
+    {t:"الله أكبر", n:33, s:"رواه مسلم"},
+    {t:"لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", n:1, s:"تمام المائة - رواه مسلم"},
+    {t:_KURSI, n:1, s:"آية الكرسي - رواه النسائي"},
+    {t:"قراءة الإخلاص والفلق والناس (ثلاث مرات بعد الفجر والمغرب)", n:1, s:"رواه أبو داود والترمذي"},
+    {t:"اللهم أعني على ذكرك وشكرك وحسن عبادتك", n:1, s:"رواه أبو داود والنسائي"}
+  ]}
+};
+
+/* أقسام التطبيق اللي تقدر تكتب لها عبارات الشخصية */
+const PHRASE_SECTIONS = [
+  {key:"home", name:"الرئيسية"},
+  {key:"prayer", name:"مواقيت الصلاة"},
+  {key:"wheel", name:"عجلة التحديات (عند الدخول)"},
+  {key:"wheelSpin", name:"العجلة (أثناء الدوران)"},
+  {key:"wheelDone", name:"العجلة (بعد التوقف)"},
+  {key:"quran", name:"القرآن الكريم"},
+  {key:"wird", name:"الورد اليومي"},
+  {key:"athkar", name:"الأذكار"},
+  {key:"audio", name:"الصوتيات (الصفحة العامة)"},
+  {key:"news", name:"الإعلانات والتحديثات"}
+];
+const DEFAULT_PHRASES = {
+  home:["السلام عليكم! يونس يرحب بك من جديد","يوم جديد وأجر جديد بإذن الله"],
+  wheel:["هل أنت مستعد لتحدٍ جديد؟","أتمنى أن يكون تحديك سهلًا هذه المرة!","هيا بنا نكتشف ماذا تخبئ لنا العجلة!"],
+  wheelSpin:["تدور... تدور...","لنرَ ماذا سيظهر!"],
+  wheelDone:["تحدٍ رائع! أنت قدها بإذن الله","بالتوفيق، الله يكتب أجرك"],
+  quran:["ما رأيك أن نبدأ وردنا اليوم؟","اجعل للقرآن نصيبًا من يومك"],
+  wird:["صفحة بعد صفحة، والأجر يكبر"],
+  athkar:["لنبدأ يومنا بذكر الله","لا تنسَ أذكارك، فهي حصن لك بإذن الله"],
+  audio:["اختر ما يناسب حالتك واستمع"],
+  prayer:["الصلاة نور، لا تؤخرها"]
+};
+
+
+const BUILTIN = {
+  "ذِكر":[
+    {t:"قل «سبحان الله وبحمده» 100 مرة اليوم",
+     r:"«من قال سبحان الله وبحمده في يوم مائة مرة حُطّت خطاياه وإن كانت مثل زبد البحر»", s:"متفق عليه"},
+    {t:"أكثر من قول «لا حول ولا قوة إلا بالله»",
+     r:"«لا حول ولا قوة إلا بالله كنز من كنوز الجنة»", s:"متفق عليه"},
+    {t:"حافظ على أذكار الصباح والمساء كاملة اليوم",
+     r:"ذكر الله حصن للمسلم وطمأنينة للقلب: ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾", s:"سورة الرعد: 28"}
+  ],
+  "قرآن":[
+    {t:"اقرأ سورة الإخلاص 3 مرات",
+     r:"قال ﷺ عن سورة الإخلاص: «إنها لتعدل ثلث القرآن»", s:"رواه البخاري"},
+    {t:"اقرأ صفحتين من القرآن بتدبّر",
+     r:"«اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه»", s:"رواه مسلم"},
+    {t:"اقرأ سورة الملك قبل النوم",
+     r:"اجعلها عادة يومية قبل نومك، واقرأها بتدبّر وتأمّل في معانيها", s:""}
+  ],
+  "صلاة":[
+    {t:"صلِّ السنن الرواتب الـ 12 ركعة اليوم",
+     r:"«من صلّى اثنتي عشرة ركعة في يوم وليلة بُني له بهن بيت في الجنة»", s:"رواه مسلم"},
+    {t:"صلِّ ركعتي الضحى",
+     r:"ركعتا الضحى تُجزئ عن الصدقة على كل مفصل من مفاصل جسمك", s:"معنى حديث رواه مسلم"},
+    {t:"صلِّ كل الفروض في أول وقتها",
+     r:"سُئل ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", s:"متفق عليه"}
+  ],
+  "صدقة":[
+    {t:"تصدّق اليوم ولو بشيء بسيط",
+     r:"«اتقوا النار ولو بشِقّ تمرة»", s:"متفق عليه"},
+    {t:"أمِط الأذى عن الطريق (ارفع حجراً أو قمامة)",
+     r:"إماطة الأذى عن الطريق من شُعب الإيمان", s:"رواه مسلم"},
+    {t:"أطعم طائراً أو حيواناً أو اسقِه ماء",
+     r:"«في كل كبدٍ رطبةٍ أجر»", s:"متفق عليه"}
+  ],
+  "أخلاق":[
+    {t:"ابتسم في وجه 5 أشخاص اليوم",
+     r:"«تبسّمك في وجه أخيك لك صدقة»", s:"رواه الترمذي"},
+    {t:"لا تغضب طوال اليوم مهما حصل",
+     r:"قال رجل للنبي ﷺ: أوصني، قال: «لا تغضب»", s:"رواه البخاري"},
+    {t:"قل كلمة طيبة لكل شخص تكلمه اليوم",
+     r:"«والكلمة الطيبة صدقة»", s:"متفق عليه"}
+  ],
+  "صلة رحم":[
+    {t:"اتصل بقريب لم تكلّمه منذ مدة",
+     r:"«من أحبّ أن يُبسط له في رزقه ويُنسأ له في أثره فليصل رحمه»", s:"متفق عليه"},
+    {t:"ساعد والديك في عمل دون أن يطلبا منك",
+     r:"﴿وَبِالْوَالِدَيْنِ إِحْسَانًا﴾", s:"سورة الإسراء: 23"},
+    {t:"أرسل رسالة محبة ودعاء لأحد أقاربك",
+     r:"صلة الرحم تزيد المحبة وتُرضي الله، ولو برسالة قصيرة", s:""}
+  ],
+  "استغفار":[
+    {t:"استغفر الله 100 مرة اليوم",
+     r:"قال ﷺ: «إني لأستغفر الله في اليوم مائة مرة»", s:"رواه مسلم"},
+    {t:"قل سيد الاستغفار صباحاً ومساءً",
+     r:"«اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك...» من قالها موقناً بها فمات دخل الجنة", s:"رواه البخاري"},
+    {t:"اختم كل صلاة بـ «أستغفر الله» 3 مرات",
+     r:"كان النبي ﷺ إذا انصرف من صلاته استغفر ثلاثاً", s:"رواه مسلم"}
+  ],
+  "دعاء":[
+    {t:"ادعُ لـ 3 أشخاص بظهر الغيب",
+     r:"«دعوة المرء المسلم لأخيه بظهر الغيب مستجابة، عند رأسه ملك موكّل»", s:"رواه مسلم"},
+    {t:"صلِّ على النبي ﷺ 10 مرات",
+     r:"«من صلّى عليّ صلاة صلّى الله عليه بها عشراً»", s:"رواه مسلم"},
+    {t:"ادعُ لوالديك بعد كل صلاة",
+     r:"﴿رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾", s:"سورة الإسراء: 24"}
+  ]
+};
+
+
+const DEFAULT_REPO="__REPO__", DEFAULT_BRANCH="__BRANCH__";
+const FILE="challenges.json";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  if(props) for(const k in props){ const v=props[k]; if(v==null||v===false) continue;
+    if(k==="class") e.className=v; else if(k==="style") e.style.cssText=v; else if(k==="html") e.innerHTML=v;
+    else if(k.slice(0,2)==="on") e.addEventListener(k.slice(2),v); else if(k==="value") e.value=v; else e.setAttribute(k,v===true?"":v); }
+  kids.flat(9).forEach(c=>{ if(c==null||c===false) return; e.append(c.nodeType?c:document.createTextNode(String(c))); });
+  return e;
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>(n<10?"0":"")+n;
+const localDT=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+
+let cfg={repo:"",branch:"main",token:""}, data=null, published="", sha=null;
+let route={name:"login",p:{}}; const hist=[];
+
+/* ================= GitHub ================= */
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+const b64dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+const rawUrl=path=>"https://raw.githubusercontent.com/"+cfg.repo+"/"+cfg.branch+"/"+path;
+function gh(path,opt){
+  opt=opt||{}; opt.headers=Object.assign({"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json"},opt.headers||{});
+  const url="https://api.github.com/repos/"+cfg.repo+"/contents/"+path.split("/").map(encodeURIComponent).join("/");
+  return fetch(opt.method&&opt.method!=="GET"?url:url+"?ref="+encodeURIComponent(cfg.branch)+"&t="+Date.now(),opt);
+}
+async function putFile(path,b64,message,fileSha){
+  const body={message,content:b64,branch:cfg.branch}; if(fileSha) body.sha=fileSha;
+  const r=await gh(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error(j.message||("خطأ "+r.status)); e.status=r.status; throw e; }
+  return j;
+}
+async function deleteFile(path){
+  try{ const r=await gh(path); if(!r.ok) return; const j=await r.json();
+    await gh(path,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"حذف "+path,sha:j.sha,branch:cfg.branch})}); }catch(e){}
+}
+function readFileB64(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(file); }); }
+function compressImage(file,max,q){
+  return new Promise((res,rej)=>{ const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ const k=Math.min(1,max/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",q||0.82)); };
+    img.onerror=()=>rej(new Error("صورة غير صالحة")); img.src=url; });
+}
+function pickFile(accept){ return new Promise(res=>{
+  const i=h("input",{type:"file",accept,style:"position:fixed;left:-999px;top:0;opacity:0"}); document.body.append(i);
+  i.onchange=()=>{ const f=i.files[0]||null; i.remove(); res(f); }; i.click(); }); }
+
+/* ================= الحالة ================= */
+function norm(d){
+  d=Object.assign({useBuiltIn:true,challenges:[],announcements:[],backgrounds:[],audioSections:[],sections:[],prayer:{},quran:{},athkar:null,phrases:null},d||{});
+  ["challenges","announcements","backgrounds","audioSections","sections"].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
+  if(d.announcement&&!d.announcements.length) d.announcements.push({id:uid(),title:d.announcement,desc:"",link:"",date:new Date().toISOString()});
+  delete d.announcement; delete d.greetings; delete d.specialGreetings;
+  return d;
+}
+function dirty(){ return data&&JSON.stringify(data)!==published; }
+function changed(){ refreshBar(); }
+function refreshBar(){
+  const bar=$("savebar"); bar.classList.toggle("hidden",!data);
+  if(!data) return;
+  if(dirty()){ $("status").textContent="لديك تغييرات غير منشورة (لن يراها المستخدمون قبل النشر)"; $("status").className="err"; }
+  else if(!$("status").classList.contains("ok")){ $("status").textContent="كل شيء منشور ✓"; $("status").className=""; }
+}
+function status(msg,cls){ $("status").textContent=msg; $("status").className=cls||""; }
+
+/* ================= التنقل ================= */
+function go(name,p){ hist.push(route); route={name,p:p||{}}; render(); }
+function render(){
+  const v=$("view"); v.innerHTML=""; v.append(VIEWS[route.name](route.p)); window.scrollTo(0,0); refreshBar();
+}
+window.__onBack=function(){
+  if($("overlay").classList.contains("show")){ closeModal(); return true; }
+  if(hist.length&&route.name!=="dash"){ route=hist.pop(); render(); return true; }
+  return false;
+};
+const back=()=>h("button",{class:"back",onclick:()=>window.__onBack()},"→ رجوع");
+function showModal(c){ $("modal").innerHTML=""; $("modal").append(c); $("overlay").classList.add("show"); }
+function closeModal(){ $("overlay").classList.remove("show"); }
+$("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+
+/* محرّر عنصر عام: يفتح نافذة بحقول ويحفظ */
+function editForm(title,fields,obj,onSave,onDelete){
+  const inputs={};
+  const body=h("div",null,h("div",{class:"h2"},title));
+  fields.forEach(f=>{
+    let el;
+    if(f.type==="textarea") el=h("textarea",{placeholder:f.ph||""});
+    else if(f.type==="select"){ el=h("select",null,f.options.map(o=>h("option",{value:o.v},o.n))); }
+    else el=h("input",{type:f.type||"text",placeholder:f.ph||"",dir:f.ltr?"ltr":null});
+    el.value=obj[f.k]!=null?obj[f.k]:(f.def!=null?f.def:"");
+    inputs[f.k]=el; body.append(h("label",null,f.label),el);
+  });
+  body.append(h("div",{class:"row",style:"margin-top:14px"},
+    h("button",{class:"btn",style:"flex:1",onclick:()=>{ const out={}; for(const k in inputs) out[k]=inputs[k].value.trim();
+      const req=fields.find(f=>f.req&&!out[f.k]); if(req){ alert("اكتب: "+req.label); return; }
+      onSave(out); closeModal(); changed(); render(); }},"حفظ"),
+    onDelete?h("button",{class:"btn red",onclick:()=>{ if(confirm("حذف؟")){ onDelete(); closeModal(); changed(); render(); } }},"حذف"):null,
+    h("button",{class:"btn light",onclick:closeModal},"إلغاء")));
+  showModal(body);
+}
+function moveIn(arr,i,d){ const j=i+d; if(j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; changed(); render(); }
+const upDown=(arr,i)=>[h("button",{class:"btn light sm",onclick:e=>{e.stopPropagation();moveIn(arr,i,-1)}},"▲"),h("button",{class:"btn light sm",onclick:e=>{e.stopPropagation();moveIn(arr,i,1)}},"▼")];
+
+/* ================= الواجهات ================= */
+const VIEWS={};
+
+VIEWS.login=()=>{
+  const repo=h("input",{dir:"ltr",placeholder:"username/Tahadi",value:store.get("adm_repo",DEFAULT_REPO.indexOf("_"+"_")===0?"":DEFAULT_REPO)});
+  const branch=h("input",{dir:"ltr",placeholder:"main",value:store.get("adm_branch",DEFAULT_BRANCH.indexOf("_"+"_")===0?"main":DEFAULT_BRANCH)});
+  const token=h("input",{type:"password",dir:"ltr",placeholder:"ghp_... أو github_pat_...",value:store.get("adm_token","")});
+  const btn=h("button",{class:"btn block"},"🔐 تسجيل الدخول");
+  const msg=h("div",{class:"hint",style:"margin-top:8px;text-align:center"});
+  btn.onclick=async()=>{
+    cfg.repo=repo.value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""); cfg.branch=branch.value.trim()||"main"; cfg.token=token.value.trim();
+    if(!cfg.repo||!cfg.token){ msg.textContent="اكتب المشروع والمفتاح"; return; }
+    btn.disabled=true; msg.textContent="جاري الدخول...";
+    try{
+      const r=await gh(FILE);
+      if(r.status===404){ sha=null; data=norm({}); }
+      else if(r.ok){ const j=await r.json(); sha=j.sha; data=norm(JSON.parse(b64dec(j.content))); }
+      else if(r.status===401) throw new Error("المفتاح غير صحيح أو منتهي");
+      else throw new Error("خطأ "+r.status+": تأكد من اسم المشروع وصلاحيات المفتاح");
+      published=sha?JSON.stringify(norm(JSON.parse(JSON.stringify(data)))):"";
+      store.set("adm_repo",cfg.repo); store.set("adm_branch",cfg.branch); store.set("adm_token",cfg.token);
+      $("hstat").textContent="مربوط ✓"; hist.length=0; route={name:"dash",p:{}}; render();
+    }catch(e){ msg.textContent=e.message||"تعذر الاتصال، تأكد من الإنترنت"; }
+    btn.disabled=false;
+  };
+  if(repo.value&&token.value) setTimeout(()=>btn.click(),50);
+  return h("div",null,h("div",{class:"card"},h("div",{class:"h2"},"🔐 تسجيل الدخول"),
+    h("p",{class:"hint"},"اللوحة محمية بمفتاحك السري من GitHub، ولا يستطيع أحد التحكم بالتطبيق بدونه."),
+    h("label",null,"المشروع"),repo,h("label",null,"الفرع"),branch,h("label",null,"المفتاح السري (Token)"),token,btn,msg));
+};
+
+VIEWS.dash=()=>{
+  const T=[
+    {k:"news",ic:"🔔",n:"الإعلانات والتحديثات",c:data.announcements.length+" إعلان"},
+    {k:"wheel",ic:"🎡",n:"تحديات العجلة",c:(data.challenges.length)+" تحدي مضاف"},
+    {k:"phrases",ic:"💬",n:"عبارات يونس",c:"الشخصية النصية"},
+    {k:"bgs",ic:"🖼️",n:"الخلفيات اليومية",c:data.backgrounds.length+" خلفية"},
+    {k:"audio",ic:"🎧",n:"الأقسام الصوتية",c:data.audioSections.length+" قسم"},
+    {k:"athkar",ic:"📿",n:"الأذكار",c:data.athkar?"معدّلة":"الافتراضية"},
+    {k:"quran",ic:"📖",n:"المصحف والأوراد",c:"الورد: "+(data.quran.wirdPages||2)+" صفحات"},
+    {k:"prayer",ic:"🕌",n:"مواقيت الصلاة",c:data.prayer.method!==undefined&&data.prayer.method!==""?"طريقة مخصصة":"تلقائي"},
+    {k:"sections",ic:"📁",n:"أقسام إضافية",c:data.sections.length+" قسم"}];
+  return h("div",null,
+    h("p",{class:"hint",style:"margin-bottom:10px"},"اختر القسم اللي تبي تعدّله، وبعد ما تخلص اضغط «نشر التغييرات» تحت. التغييرات ما تظهر للناس قبل النشر."),
+    h("div",{class:"grid"},T.map(t=>h("button",{class:"tile",onclick:()=>go(t.k)},h("span",{class:"ic"},t.ic),t.n,h("small",null,t.c)))),
+    h("button",{class:"btn light block",style:"margin-top:16px",onclick:()=>{ if(dirty()&&!confirm("عندك تغييرات غير منشورة. خروج؟")) return; data=null; $("hstat").textContent="غير مربوط"; store.set("adm_token",""); hist.length=0; route={name:"login",p:{}}; render(); }},"تسجيل الخروج"));
+};
+
+/* ---------- الإعلانات ---------- */
+const NEWS_FIELDS=[{k:"title",label:"العنوان",req:1,ph:"مثال: تحديث جديد 1.3"},{k:"desc",label:"الوصف (اختياري)",type:"textarea"},{k:"link",label:"رابط التحميل أو الرابط المطلوب (اختياري)",ltr:1,ph:"https://drive.google.com/..."}];
+function previewNews(a){
+  showModal(h("div",{style:"text-align:center"},h("div",{class:"hint"},"معاينة: هكذا يظهر للمستخدم عند فتح التطبيق"),h("div",{style:"font-size:38px;margin-top:8px"},"🔔"),h("span",{class:"tag"},"جديد"),
+    h("div",{style:"font-weight:800;font-size:19px;margin:8px 0"},a.title),a.desc?h("p",{class:"hint",style:"white-space:pre-line"},a.desc):null,
+    a.link?h("div",{class:"btn",style:"margin-top:10px"},"فتح الرابط ⬇"):null,h("button",{class:"btn light block",onclick:closeModal},"إغلاق المعاينة")));
+}
+VIEWS.news=()=>h("div",null,back(),h("div",{class:"h2"},"🔔 الإعلانات والتحديثات"),
+  h("p",{class:"hint"},"أحدث إعلان يظهر للمستخدمين كنافذة عند فتح التطبيق مرة واحدة، وكل الإعلانات تظهر في صفحة الإعلانات."),
+  h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ إعلان جديد",NEWS_FIELDS,{},o=>data.announcements.unshift(Object.assign({id:uid(),date:new Date().toISOString()},o)))},"➕ إضافة إعلان"),
+  data.announcements.length?data.announcements.map((a,i)=>h("div",{class:"item"},
+    h("div",{class:"row between"},h("div",{class:"t"},a.title),i===0?h("span",{class:"tag on"},"الأحدث"):null),a.desc?h("div",{class:"s"},a.desc):null,a.link?h("div",{class:"s",dir:"ltr"},a.link):null,
+    h("div",{class:"row wrap",style:"margin-top:8px"},
+      h("button",{class:"btn light sm",onclick:()=>editForm("✏️ تعديل الإعلان",NEWS_FIELDS,a,o=>Object.assign(a,o),()=>data.announcements.splice(i,1))},"تعديل"),
+      h("button",{class:"btn light sm",onclick:()=>previewNews(a)},"معاينة"),
+      h("button",{class:"btn light sm",onclick:()=>{ a.id=uid(); a.date=new Date().toISOString(); data.announcements.splice(i,1); data.announcements.unshift(a); changed(); render(); }},"إظهاره كجديد"),
+      ...upDown(data.announcements,i)))):h("div",{class:"empty"},"لا توجد إعلانات"));
+
+/* ---------- العجلة ---------- */
+const CH_FIELDS=[{k:"cat",label:"القسم",type:"select",options:CATS.map(c=>({v:c.name,n:c.icon+" "+c.name}))},{k:"t",label:"التحدي",type:"textarea",req:1,ph:"مثال: اقرأ سورة الكهف اليوم"},
+  {k:"r",label:"الأجر أو الفضل",type:"textarea",ph:"آية أو حديث أو كلمة تشجيع"},{k:"s",label:"المصدر (اختياري)",ph:"مثال: رواه مسلم"}];
+VIEWS.wheel=()=>{
+  const sw=h("input",{type:"checkbox"}); sw.checked=data.useBuiltIn!==false; sw.onchange=()=>{data.useBuiltIn=sw.checked;changed()};
+  return h("div",null,back(),h("div",{class:"h2"},"🎡 تحديات العجلة"),
+    h("p",{class:"hint"},"كل يوم تختار العجلة 5 تحديات من المجموعة، ويحصل المستخدم على فرصة تدوير بعد كل صلاة من الصلوات الخمس."),
+    h("div",{class:"card switch"},h("span",null,"استخدام التحديات المدمجة ("+Object.values(BUILTIN).reduce((a,b)=>a+b.length,0)+" تحدي)"),sw),
+    h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ تحدي جديد",CH_FIELDS,{},o=>{ o.r=o.r||"بارك الله فيك وتقبّل منك"; data.challenges.unshift(o); })},"➕ إضافة تحدي"),
+    data.challenges.length?data.challenges.map((c,i)=>h("div",{class:"item",onclick:()=>editForm("✏️ تعديل التحدي",CH_FIELDS,c,o=>Object.assign(c,o),()=>data.challenges.splice(i,1))},
+      h("span",{class:"tag"},(CATS.find(x=>x.name===c.cat)||{icon:"⭐"}).icon+" "+(c.cat||"")),h("div",{class:"t",style:"margin-top:4px"},c.t),h("div",{class:"s"},(c.r||"")+(c.s?" — "+c.s:""))))
+      :h("div",{class:"empty"},"لم تضف تحديات بعد"));
+};
+
+/* ---------- عبارات يونس ---------- */
+function phraseSections(){
+  return PHRASE_SECTIONS.concat(data.audioSections.map(s=>({key:"audio:"+s.id,name:"صوتيات: "+s.name})),data.sections.map(s=>({key:"custom:"+s.id,name:"قسم: "+s.name})));
+}
+function ensurePhrases(){ if(!data.phrases) data.phrases=clone(DEFAULT_PHRASES); }
+function typePreview(text){
+  const box=h("span"); let i=0; (function st(){ box.textContent=text.slice(0,++i); if(i<text.length) setTimeout(st,45); })();
+  showModal(h("div",null,h("div",{class:"hint",style:"margin-bottom:8px"},"معاينة: هكذا تظهر العبارة في التطبيق"),h("div",{class:"yprev"},h("b",null,"يونس"),box),h("button",{class:"btn light block",onclick:closeModal},"إغلاق")));
+}
+VIEWS.phrases=()=>{
+  const P=data.phrases||DEFAULT_PHRASES;
+  return h("div",null,back(),h("div",{class:"h2"},"💬 عبارات يونس"),
+    h("p",{class:"hint"},"اختر القسم، واكتب العبارات اللي يقولها يونس لما يدخل المستخدم هذا القسم. لو حطيت أكثر من عبارة تظهر بالتناوب، ولو تركت القسم فارغ ما يظهر يونس فيه."),
+    !data.phrases?h("div",{class:"card hint"},"حالياً تظهر العبارات الافتراضية. أول تعديل تسويه يحفظها كعباراتك."):null,
+    phraseSections().map(s=>{ const n=(P[s.key]||[]).length;
+      return h("button",{class:"item",style:"width:100%;text-align:right;display:flex;justify-content:space-between;align-items:center",onclick:()=>go("phraseSec",{key:s.key,name:s.name})},
+        h("span",{class:"t"},s.name),h("span",{class:n?"tag on":"tag"},n?n+" عبارة":"لا يظهر")); }));
+};
+VIEWS.phraseSec=(p)=>{
+  const P=data.phrases||DEFAULT_PHRASES, list=P[p.key]||[];
+  const add=()=>editForm("➕ عبارة جديدة",[{k:"t",label:"العبارة",type:"textarea",req:1}],{},o=>{ ensurePhrases(); (data.phrases[p.key]=data.phrases[p.key]||[]).push(o.t); });
+  return h("div",null,back(),h("div",{class:"h2"},"💬 "+p.name),
+    h("button",{class:"btn block",style:"margin-bottom:12px",onclick:add},"➕ إضافة عبارة"),
+    list.length?list.map((t,i)=>h("div",{class:"item"},h("div",{class:"t"},t),h("div",{class:"row wrap",style:"margin-top:8px"},
+      h("button",{class:"btn light sm",onclick:()=>editForm("✏️ تعديل العبارة",[{k:"t",label:"العبارة",type:"textarea",req:1}],{t},o=>{ ensurePhrases(); data.phrases[p.key][i]=o.t; },()=>{ ensurePhrases(); data.phrases[p.key].splice(i,1); })},"تعديل"),
+      h("button",{class:"btn light sm",onclick:()=>typePreview(t)},"معاينة"),
+      h("button",{class:"btn light sm",onclick:()=>{ ensurePhrases(); data.phrases[p.key]=data.phrases[p.key]||list.slice(); moveIn(data.phrases[p.key],i,-1); }},"▲"),
+      h("button",{class:"btn light sm",onclick:()=>{ ensurePhrases(); data.phrases[p.key]=data.phrases[p.key]||list.slice(); moveIn(data.phrases[p.key],i,1); }},"▼"))))
+      :h("div",{class:"empty"},"لا توجد عبارات، يونس لن يظهر في هذا القسم"));
+};
+
+/* ---------- الخلفيات ---------- */
+function activeBg(){ const now=Date.now(); let best=null; data.backgrounds.forEach(b=>{ const t=Date.parse(b.start||0)||0; if(t<=now&&(!best||t>=best._t)) best=Object.assign({_t:t},b); }); return best; }
+function phonePreview(url){ return h("div",{class:"phone",style:url?"background-image:url('"+url+"')":""},h("div",{class:"ov"}),h("div",{class:"bar"},"تحدي الأجر"),
+  h("div",{class:"c",style:"top:46px;background:var(--p);opacity:.9"}),h("div",{class:"c",style:"top:116px"}),h("div",{class:"c",style:"top:186px"}),h("div",{class:"c",style:"top:256px"})); }
+VIEWS.bgs=()=>{
+  const act=activeBg();
+  const add=async()=>{
+    const f=await pickFile("image/*"); if(!f) return;
+    let dataUrl; try{ dataUrl=await compressImage(f,1440,0.82); }catch(e){ alert(e.message); return; }
+    const when=h("input",{type:"datetime-local",value:localDT(new Date())});
+    const msg=h("div",{class:"prog"});
+    const up=h("button",{class:"btn",style:"flex:1"},"⬆ رفع وإضافة");
+    up.onclick=async()=>{
+      up.disabled=true; msg.textContent="جاري رفع الصورة...";
+      try{ const id=uid(), path="media/bg/"+id+".jpg";
+        await putFile(path,dataUrl.split(",")[1],"خلفية جديدة");
+        data.backgrounds.push({id,url:rawUrl(path),path,start:new Date(when.value||Date.now()).toISOString()});
+        data.backgrounds.sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+        closeModal(); changed(); render(); status("تمت إضافة الخلفية. اضغط نشر لتظهر للمستخدمين","err");
+      }catch(e){ msg.textContent="فشل الرفع: "+e.message; up.disabled=false; }
+    };
+    showModal(h("div",null,h("div",{class:"h2"},"🖼️ معاينة الخلفية"),phonePreview(dataUrl),
+      h("label",null,"تاريخ ووقت ظهورها"),when,h("p",{class:"hint"},"تظهر الخلفية من هذا الوقت حتى موعد الخلفية التالية."),msg,
+      h("div",{class:"row",style:"margin-top:12px"},up,h("button",{class:"btn light",onclick:closeModal},"إلغاء"))));
+  };
+  return h("div",null,back(),h("div",{class:"h2"},"🖼️ الخلفيات اليومية"),
+    h("p",{class:"hint"},"الخلفية موحّدة لكل أقسام التطبيق. جهّز خلفيات لعدة أيام مسبقاً، وكل واحدة تظهر تلقائياً في موعدها. المستخدم يحتفظ بآخر خلفية محمّلة لما يكون بدون إنترنت."),
+    h("div",{class:"card",style:"text-align:center"},h("div",{class:"hint"},"الخلفية الظاهرة الآن"),phonePreview(act&&act.url)),
+    h("button",{class:"btn block",style:"margin-bottom:12px",onclick:add},"➕ إضافة خلفية من الصور"),
+    data.backgrounds.length?data.backgrounds.map((b,i)=>h("div",{class:"item row"},h("img",{class:"thumb",src:b.url}),
+      h("div",{style:"flex:1"},act&&act.id===b.id?h("span",{class:"tag on"},"ظاهرة الآن"):(Date.parse(b.start)>Date.now()?h("span",{class:"tag"},"مجدولة"):h("span",{class:"tag"},"انتهت")),
+        h("div",{class:"s"},"تبدأ: "+new Date(b.start).toLocaleString("ar")),
+        h("div",{class:"row wrap",style:"margin-top:8px"},
+          h("button",{class:"btn light sm",onclick:()=>{ const w=h("input",{type:"datetime-local",value:localDT(new Date(b.start))});
+            showModal(h("div",null,h("div",{class:"h2"},"⏰ تغيير الموعد"),w,h("button",{class:"btn block",onclick:()=>{ b.start=new Date(w.value).toISOString(); data.backgrounds.sort((a,c)=>Date.parse(a.start)-Date.parse(c.start)); closeModal(); changed(); render(); }},"حفظ"))); }},"تغيير الموعد"),
+          h("button",{class:"btn light sm",onclick:()=>showModal(h("div",null,phonePreview(b.url),h("button",{class:"btn light block",onclick:closeModal},"إغلاق")))},"معاينة"),
+          h("button",{class:"btn red sm",onclick:()=>{ if(!confirm("حذف الخلفية؟")) return; data.backgrounds.splice(i,1); changed(); render(); if(b.path) deleteFile(b.path); }},"حذف")))))
+      :h("div",{class:"empty"},"لا توجد خلفيات، التطبيق يظهر بلونه العادي"));
+};
+
+/* ---------- الصوتيات ---------- */
+const ICONS=["🎵","📖","🎙️","🎓","🕌","🌙","📚","🤲","🎧"];
+const SEC_FIELDS=[{k:"name",label:"اسم القسم",req:1,ph:"مثال: الأناشيد"},{k:"icon",label:"الأيقونة",type:"select",options:ICONS.map(i=>({v:i,n:i}))}];
+VIEWS.audio=()=>h("div",null,back(),h("div",{class:"h2"},"🎧 الأقسام الصوتية"),
+  h("p",{class:"hint"},"أنشئ أقساماً مثل: الأناشيد، القرآن الكريم، المحاضرات، الدروس العلمية. كل قسم له قائمة مقاطع تشتغل في مشغّل التطبيق."),
+  h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ قسم صوتي جديد",SEC_FIELDS,{},o=>data.audioSections.push(Object.assign({id:uid(),tracks:[]},o)))},"➕ قسم جديد"),
+  data.audioSections.length?data.audioSections.map((s,i)=>h("div",{class:"item row between",onclick:()=>go("audioSec",{id:s.id})},
+    h("div",null,h("div",{class:"t"},(s.icon||"🎵")+" "+s.name),h("div",{class:"s"},(s.tracks||[]).length+" مقطع")),h("div",{class:"row"},...upDown(data.audioSections,i),"‹")))
+    :h("div",{class:"empty"},"لا توجد أقسام صوتية"));
+const TR_FIELDS=[{k:"title",label:"عنوان المقطع",req:1},{k:"artist",label:"اسم القارئ أو المنشد (اختياري)"},{k:"url",label:"رابط الملف",ltr:1,req:1}];
+VIEWS.audioSec=(p)=>{
+  const s=data.audioSections.find(x=>x.id===p.id); if(!s) return h("div",null,back(),h("div",{class:"empty"},"القسم غير موجود"));
+  s.tracks=s.tracks||[];
+  const upload=async()=>{
+    const f=await pickFile("audio/*,.mp3"); if(!f) return;
+    if(f.size>25*1024*1024){ alert("حجم الملف أكبر من 25 ميجا. استخدم «إضافة برابط» بدل الرفع."); return; }
+    const title=h("input",{value:f.name.replace(/\.[^.]+$/,"")}), artist=h("input",{placeholder:"اختياري"}), msg=h("div",{class:"prog"});
+    const go_=h("button",{class:"btn",style:"flex:1"},"⬆ رفع");
+    go_.onclick=async()=>{
+      if(!title.value.trim()){ alert("اكتب العنوان"); return; }
+      go_.disabled=true; msg.textContent="جاري رفع الملف ("+(f.size/1048576).toFixed(1)+" ميجا)... لا تغلق التطبيق";
+      try{ const b64=await readFileB64(f), id=uid(), ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,"mp3"])[1].toLowerCase(), path="media/audio/"+id+"."+ext;
+        await putFile(path,b64,"مقطع صوتي: "+title.value.trim());
+        s.tracks.push({id,title:title.value.trim(),artist:artist.value.trim(),url:rawUrl(path),path});
+        closeModal(); changed(); render(); status("تم رفع المقطع. اضغط نشر ليظهر للمستخدمين","err");
+      }catch(e){ msg.textContent="فشل الرفع: "+e.message; go_.disabled=false; }
+    };
+    showModal(h("div",null,h("div",{class:"h2"},"⬆ رفع مقطع MP3"),h("div",{class:"hint"},f.name),h("label",null,"العنوان"),title,h("label",null,"القارئ أو المنشد"),artist,msg,
+      h("div",{class:"row",style:"margin-top:12px"},go_,h("button",{class:"btn light",onclick:closeModal},"إلغاء"))));
+  };
+  return h("div",null,back(),
+    h("div",{class:"row between"},h("div",{class:"h2"},(s.icon||"🎵")+" "+s.name),
+      h("button",{class:"btn light sm",onclick:()=>editForm("✏️ تعديل القسم",SEC_FIELDS,s,o=>Object.assign(s,o),()=>{ data.audioSections.splice(data.audioSections.indexOf(s),1); s.tracks.forEach(t=>t.path&&deleteFile(t.path)); hist.pop(); route={name:"audio",p:{}}; })},"تعديل القسم")),
+    h("div",{class:"row"},h("button",{class:"btn",style:"flex:1",onclick:upload},"⬆ رفع ملف MP3"),
+      h("button",{class:"btn light",style:"flex:1",onclick:()=>editForm("🔗 إضافة برابط",TR_FIELDS,{},o=>s.tracks.push(Object.assign({id:uid()},o)))},"🔗 إضافة برابط")),
+    h("p",{class:"hint",style:"margin:8px 0 12px"},"الرفع المباشر حتى 25 ميجا للملف. للملفات الأكبر ارفعها في موقع آخر (مثل archive.org) والصق الرابط."),
+    s.tracks.length?s.tracks.map((t,i)=>h("div",{class:"item"},h("div",{class:"t"},"🎵 "+t.title),t.artist?h("div",{class:"s"},t.artist):null,
+      h("div",{class:"row wrap",style:"margin-top:8px"},
+        h("button",{class:"btn light sm",onclick:()=>editForm("✏️ تعديل المقطع",TR_FIELDS,t,o=>Object.assign(t,o),()=>{ s.tracks.splice(i,1); if(t.path) deleteFile(t.path); })},"تعديل"),
+        h("button",{class:"btn light sm",onclick:()=>{ const a=h("audio",{controls:true,src:t.url,style:"width:100%"}); showModal(h("div",null,h("div",{class:"h2"},"▶ "+t.title),a,h("button",{class:"btn light block",onclick:()=>{a.pause();closeModal()}},"إغلاق"))); a.play().catch(()=>{}); }},"استماع"),
+        ...upDown(s.tracks,i)))):h("div",{class:"empty"},"لا توجد مقاطع"));
+};
+
+/* ---------- الأذكار ---------- */
+function ensureAthkar(){ if(!data.athkar) data.athkar=clone(ATHKAR_DEFAULT); }
+VIEWS.athkar=()=>{
+  const A=data.athkar||ATHKAR_DEFAULT;
+  return h("div",null,back(),h("div",{class:"h2"},"📿 الأذكار"),
+    h("p",{class:"hint"},"عدّل نصوص الأذكار وعدد التكرار، أو أضف أذكاراً وأقساماً جديدة."),
+    Object.keys(A).map(k=>h("button",{class:"item",style:"width:100%;text-align:right;display:flex;justify-content:space-between",onclick:()=>go("athkarCat",{k})},
+      h("span",{class:"t"},(A[k].icon||"📿")+" "+A[k].name),h("span",{class:"tag"},A[k].items.length+" ذكر"))),
+    h("button",{class:"btn block",onclick:()=>editForm("➕ قسم أذكار جديد",[{k:"name",label:"اسم القسم",req:1},{k:"icon",label:"أيقونة",def:"📿"}],{},o=>{ ensureAthkar(); data.athkar["c"+uid()]={name:o.name,icon:o.icon||"📿",items:[]}; })},"➕ قسم أذكار جديد"),
+    data.athkar?h("button",{class:"btn light block",onclick:()=>{ if(confirm("استرجاع الأذكار الافتراضية وحذف تعديلاتك؟")){ data.athkar=null; changed(); render(); } }},"↺ استرجاع الافتراضي"):null);
+};
+const TH_FIELDS=[{k:"t",label:"نص الذكر",type:"textarea",req:1},{k:"n",label:"عدد التكرار",type:"number",def:"1"},{k:"s",label:"المصدر أو ملاحظة (اختياري)"}];
+VIEWS.athkarCat=(p)=>{
+  const A=data.athkar||ATHKAR_DEFAULT, c=A[p.k]; if(!c) return h("div",null,back(),h("div",{class:"empty"},"غير موجود"));
+  const C=()=>{ ensureAthkar(); return data.athkar[p.k]; };
+  return h("div",null,back(),h("div",{class:"row between"},h("div",{class:"h2"},(c.icon||"📿")+" "+c.name),
+      h("button",{class:"btn light sm",onclick:()=>editForm("✏️ القسم",[{k:"name",label:"الاسم",req:1},{k:"icon",label:"الأيقونة"}],c,o=>Object.assign(C(),o),()=>{ ensureAthkar(); delete data.athkar[p.k]; hist.pop(); route={name:"athkar",p:{}}; })},"تعديل القسم")),
+    h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ ذكر جديد",TH_FIELDS,{},o=>C().items.push({t:o.t,n:Math.max(1,parseInt(o.n,10)||1),s:o.s}))},"➕ إضافة ذكر"),
+    c.items.map((it,i)=>h("div",{class:"item"},h("div",{class:"t",style:"font-weight:400"},it.t),h("div",{class:"s"},"التكرار: "+it.n+(it.s?" — "+it.s:"")),
+      h("div",{class:"row wrap",style:"margin-top:8px"},
+        h("button",{class:"btn light sm",onclick:()=>editForm("✏️ تعديل الذكر",TH_FIELDS,it,o=>Object.assign(C().items[i],{t:o.t,n:Math.max(1,parseInt(o.n,10)||1),s:o.s}),()=>C().items.splice(i,1))},"تعديل"),
+        h("button",{class:"btn light sm",onclick:()=>{ C(); moveIn(data.athkar[p.k].items,i,-1); }},"▲"),h("button",{class:"btn light sm",onclick:()=>{ C(); moveIn(data.athkar[p.k].items,i,1); }},"▼")))));
+};
+
+/* ---------- القرآن ---------- */
+VIEWS.quran=()=>{
+  const pages=h("select",null,[1,2,3,4,5,10,20].map(v=>h("option",{value:v},v+" صفحات"))); pages.value=data.quran.wirdPages||2;
+  pages.onchange=()=>{ data.quran.wirdPages=+pages.value; changed(); };
+  const note=h("textarea",{placeholder:"مثال: ورد رمضان: جزء كل يوم 🌙"}); note.value=data.quran.note||"";
+  note.oninput=()=>{ data.quran.note=note.value; changed(); };
+  return h("div",null,back(),h("div",{class:"h2"},"📖 المصحف والأوراد"),
+    h("p",{class:"hint"},"المصحف كامل داخل التطبيق (114 سورة) مع حفظ موضع القراءة. هنا تتحكم في الورد اليومي الافتراضي."),
+    h("div",{class:"card"},h("label",null,"الورد اليومي الافتراضي"),pages,h("p",{class:"hint",style:"margin-top:6px"},"المستخدم يقدر يغيّر هدفه بنفسه."),
+      h("label",null,"رسالة تظهر في صفحة الورد (اختياري)"),note));
+};
+
+/* ---------- المواقيت ---------- */
+const METHODS=[["","تلقائي حسب الموقع (مستحسن)"],["21","المغرب - وزارة الأوقاف"],["4","أم القرى - مكة"],["5","الهيئة المصرية العامة للمساحة"],["3","رابطة العالم الإسلامي"],
+  ["19","الجزائر"],["18","تونس"],["8","منطقة الخليج"],["9","الكويت"],["10","قطر"],["16","دبي"],["23","الأردن"],["13","تركيا"],["12","فرنسا (UOIF)"],["2","أمريكا الشمالية (ISNA)"],["1","كراتشي"],["15","Moonsighting Committee"]];
+VIEWS.prayer=()=>{
+  const m=h("select",null,METHODS.map(x=>h("option",{value:x[0]},x[1]))); m.value=data.prayer.method!=null?String(data.prayer.method):"";
+  m.onchange=()=>{ if(m.value==="") delete data.prayer.method; else data.prayer.method=m.value; changed(); };
+  const tune=(data.prayer.tune||"0,0,0,0,0,0,0,0,0").split(",").map(Number);
+  const idx={Fajr:1,Dhuhr:3,Asr:4,Maghrib:5,Isha:7}, names={Fajr:"الفجر",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"};
+  const ins=Object.keys(idx).map(k=>{ const i=h("input",{type:"number",value:tune[idx[k]]||0,style:"width:80px"}); i.oninput=()=>{ tune[idx[k]]=parseInt(i.value,10)||0; data.prayer.tune=tune.join(","); if(tune.every(x=>!x)) delete data.prayer.tune; changed(); }; return h("div",{class:"row between",style:"margin-top:8px"},h("span",null,names[k]),i); });
+  return h("div",null,back(),h("div",{class:"h2"},"🕌 مواقيت الصلاة"),
+    h("p",{class:"hint"},"المواقيت تُحسب تلقائياً لكل مستخدم حسب مدينته. غيّر هذه الإعدادات فقط عند الحاجة."),
+    h("div",{class:"card"},h("label",null,"طريقة الحساب"),m),
+    h("div",{class:"card"},h("label",null,"تعديل بالدقائق (+ أو -)"),h("p",{class:"hint"},"مثال: اكتب 2 لتأخير الصلاة دقيقتين لكل المستخدمين."),ins));
+};
+
+/* ---------- الأقسام الإضافية ---------- */
+const CS_FIELDS=[{k:"name",label:"اسم القسم",req:1,ph:"مثال: المكتبة الإسلامية"},{k:"icon",label:"الأيقونة",def:"📚"}];
+const CI_FIELDS=[{k:"title",label:"العنوان",req:1},{k:"desc",label:"الوصف (اختياري)",type:"textarea"},{k:"link",label:"رابط (اختياري، مثلاً كتاب PDF)",ltr:1}];
+VIEWS.sections=()=>h("div",null,back(),h("div",{class:"h2"},"📁 أقسام إضافية"),
+  h("p",{class:"hint"},"أنشئ أقساماً جديدة تظهر في الصفحة الرئيسية، مثل «المكتبة الإسلامية»، وأضف لها محتوى وروابط."),
+  h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ قسم جديد",CS_FIELDS,{},o=>data.sections.push(Object.assign({id:uid(),items:[]},o)))},"➕ قسم جديد"),
+  data.sections.length?data.sections.map((s,i)=>h("div",{class:"item row between",onclick:()=>go("sectionEdit",{id:s.id})},h("div",null,h("div",{class:"t"},(s.icon||"📁")+" "+s.name),h("div",{class:"s"},(s.items||[]).length+" عنصر")),h("div",{class:"row"},...upDown(data.sections,i),"‹")))
+    :h("div",{class:"empty"},"لا توجد أقسام إضافية"));
+VIEWS.sectionEdit=(p)=>{
+  const s=data.sections.find(x=>x.id===p.id); if(!s) return h("div",null,back(),h("div",{class:"empty"},"غير موجود"));
+  s.items=s.items||[];
+  return h("div",null,back(),h("div",{class:"row between"},h("div",{class:"h2"},(s.icon||"📁")+" "+s.name),
+      h("button",{class:"btn light sm",onclick:()=>editForm("✏️ القسم",CS_FIELDS,s,o=>Object.assign(s,o),()=>{ data.sections.splice(data.sections.indexOf(s),1); hist.pop(); route={name:"sections",p:{}}; })},"تعديل القسم")),
+    h("button",{class:"btn block",style:"margin-bottom:12px",onclick:()=>editForm("➕ عنصر جديد",CI_FIELDS,{},o=>s.items.push(o))},"➕ إضافة عنصر"),
+    s.items.length?s.items.map((it,i)=>h("div",{class:"item",onclick:()=>editForm("✏️ تعديل",CI_FIELDS,it,o=>Object.assign(it,o),()=>s.items.splice(i,1))},h("div",{class:"t"},it.title),it.desc?h("div",{class:"s"},it.desc):null,it.link?h("div",{class:"s",dir:"ltr"},it.link):null))
+      :h("div",{class:"empty"},"لا يوجد محتوى"));
+};
+
+/* ================= النشر ================= */
+$("saveBtn").onclick=async()=>{
+  if(!dirty()){ status("لا توجد تغييرات للنشر","ok"); return; }
+  const btn=$("saveBtn"); btn.disabled=true; status("جاري النشر...");
+  try{
+    const out=clone(data); out.updated=new Date().toISOString();
+    let j;
+    try{ j=await putFile(FILE,b64enc(JSON.stringify(out,null,1)),"تحديث المحتوى من لوحة التحكم",sha); }
+    catch(e){ if(e.status===409||e.status===422){ const r=await gh(FILE); if(r.ok){ sha=(await r.json()).sha; j=await putFile(FILE,b64enc(JSON.stringify(out,null,1)),"تحديث المحتوى من لوحة التحكم",sha); } else throw e; } else throw e; }
+    sha=j.content.sha; published=JSON.stringify(data);
+    status("تم النشر ✓ يظهر عند المستخدمين خلال 5 دقائق تقريباً","ok");
+  }catch(e){ status(e.status===403||e.status===404?"المفتاح ليس له صلاحية الكتابة على المشروع":("تعذر النشر: "+(e.message||"تأكد من الإنترنت")),"err"); }
+  btn.disabled=false;
+};
+render();
+</script>
+</body>
+</html>
