@@ -10,7 +10,14 @@
    "date": "2026-11-30T07:36:44.184Z"
   }
  ],
- "backgrounds": [],
+ "backgrounds": [
+  {
+   "id": "mx3mto4245uz",
+   "url": "https://raw.githubusercontent.com/kingdomindonesia41-create/Tahadi/main/media/bg/mx3mto4245uz.jpg",
+   "path": "media/bg/mx3mto4245uz.jpg",
+   "start": "2026-11-30T18:59:00.000Z"
+  }
+ ],
  "audioSections": [
   {
    "id": "mx2yg9dagdu1",
@@ -89,5 +96,5 @@
    "اشعر بي الحماس يجري في دمك"
   ]
  },
- "updated": "2026-11-30T18:34:36.552Z"
+ "updated": "2026-11-30T18:59:34.250Z"
 }
