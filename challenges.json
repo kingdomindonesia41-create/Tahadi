@@ -1,10 +1,35 @@
 {
-  "useBuiltIn": true,
-  "announcement": "اللهم اغفر لي ولوالدي وللمؤمنين والمؤمنات، الأحياء منهم والأموات",
-  "challenges": [],
-  "greetings": [
-    "لا تنسى اذكار الصباح جزاكم الله خيرا"
-  ],
-  "specialGreetings": {},
-  "updated": "2026-11-30T00:49:38.299Z"
+ "useBuiltIn": true,
+ "challenges": [],
+ "announcements": [
+  {
+   "id": "mx2yft7c5uyw",
+   "title": "اللهم اغفر لي ولوالدي وللمؤمنين والمؤمنات، الأحياء منهم والأموات",
+   "desc": "",
+   "link": "",
+   "date": "2026-11-30T07:36:44.184Z"
+  }
+ ],
+ "backgrounds": [
+  {
+   "id": "mx2ykbzd10n7",
+   "url": "https://raw.githubusercontent.com/kingdomindonesia41-create/Tahadi/main/media/bg/mx2ykbzd10n7.jpg",
+   "path": "media/bg/mx2ykbzd10n7.jpg",
+   "start": "2026-11-30T07:40:00.000Z"
+  }
+ ],
+ "audioSections": [
+  {
+   "id": "mx2yg9dagdu1",
+   "tracks": [],
+   "name": "الأناشيد",
+   "icon": "🎙️"
+  }
+ ],
+ "sections": [],
+ "prayer": {},
+ "quran": {},
+ "athkar": null,
+ "phrases": null,
+ "updated": "2026-11-30T07:41:12.171Z"
 }
