@@ -1,0 +1,907 @@
+name: Build APK
+
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build both apps
+        env:
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          VER: ${{ github.run_number }}
+        run: |
+          set -e
+          mkdir -p out tpl
+
+          # توقيع ثابت: كل نسخة جديدة تنزل فوق القديمة بدون حذف
+          if [ -z "$KS_PASS" ]; then echo "::error::أضف السر KS_PASS في Settings > Secrets and variables > Actions"; exit 1; fi
+          base64 -d > "$GITHUB_WORKSPACE/release.p12" <<'EOF'
+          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
+          DwSGqInXAgInEA==
+          EOF
+          export KS_FILE="$GITHUB_WORKSPACE/release.p12"
+
+          # ---------- قوالب المشروع ----------
+          cat > tpl/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "TahadiApp"
+          include ':app'
+          EOF
+
+          cat > tpl/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+
+          cat > tpl/app.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.tahadi.web'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "@APPID@"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode @VER@
+                  versionName "2.@VER@"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("KS_FILE"))
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "tahadi"
+                      keyPassword System.getenv("KS_PASS")
+                      storeType "pkcs12"
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          EOF
+
+          cat > tpl/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+              <application
+                  android:label="@NAME@"
+                  android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
+                  android:usesCleartextTraffic="false"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:showWhenLocked="true"
+                      android:turnScreenOn="true"
+                      android:screenOrientation="portrait"
+                      android:windowSoftInputMode="adjustResize"
+                      android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver android:name=".AdhanReceiver" android:exported="false" />
+                  <receiver android:name=".BootReceiver" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
+                  <service
+                      android:name=".AdhanService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaPlayback" />
+                  <service
+                      android:name=".MediaService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaPlayback" />
+              </application>
+          </manifest>
+          EOF
+
+          cat > tpl/ic_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="@COLOR@" android:pathData="M54,0a54,54 0 1,0 0.01,0z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M54,14a40,40 0 1,0 0.01,0z"/>
+              <path android:fillColor="@COLOR@" android:pathData="M54,54 L54,18 A36,36 0 0,1 79.5,28.5z"/>
+              <path android:fillColor="@COLOR2@" android:pathData="M54,54 L79.5,28.5 A36,36 0 0,1 90,54z"/>
+              <path android:fillColor="@COLOR@" android:pathData="M54,54 L90,54 A36,36 0 0,1 79.5,79.5z"/>
+              <path android:fillColor="@COLOR2@" android:pathData="M54,54 L79.5,79.5 A36,36 0 0,1 54,90z"/>
+              <path android:fillColor="@COLOR@" android:pathData="M54,54 L54,90 A36,36 0 0,1 28.5,79.5z"/>
+              <path android:fillColor="@COLOR2@" android:pathData="M54,54 L28.5,79.5 A36,36 0 0,1 18,54z"/>
+              <path android:fillColor="@COLOR@" android:pathData="M54,54 L18,54 A36,36 0 0,1 28.5,28.5z"/>
+              <path android:fillColor="@COLOR2@" android:pathData="M54,54 L28.5,28.5 A36,36 0 0,1 54,18z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M54,44a10,10 0 1,0 0.01,0z"/>
+          </vector>
+          EOF
+
+          cat > tpl/MainActivity.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.location.Location;
+          import android.location.LocationListener;
+          import android.location.LocationManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              static MainActivity instance;
+              private WebView web;
+              private ValueCallback<Uri[]> fileCb;
+              private boolean notifAsked = false;
+              private boolean locDelivered = false;
+              private static final int REQ_FILE = 201, REQ_LOC = 202, REQ_NOTIF = 203;
+
+              @Override
+              @SuppressWarnings("deprecation")
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  instance = this;
+                  captureIntent(getIntent());
+                  setBars("@COLOR@");
+                  web = new WebView(this);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowContentAccess(true);
+                  s.setAllowFileAccessFromFileURLs(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  web.setBackgroundColor(Color.WHITE);
+                  web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                          String u = req.getUrl().toString();
+                          if (u.startsWith("file:")) return false;
+                          openExternal(u);
+                          return true;
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (fileCb != null) fileCb.onReceiveValue(null);
+                          fileCb = cb;
+                          String accept = "";
+                          String[] types = p.getAcceptTypes();
+                          if (types != null) for (String t : types) accept += t + ",";
+                          Intent get = new Intent(Intent.ACTION_GET_CONTENT);
+                          get.addCategory(Intent.CATEGORY_OPENABLE);
+                          get.setType("*/*");
+                          if (accept.contains("image")) {
+                              get.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*"});
+                          } else if (accept.contains("audio") || accept.contains("mp3")) {
+                              get.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "application/octet-stream"});
+                          }
+                          Intent chooser = Intent.createChooser(get, "اختر الملف من");
+                          try {
+                              startActivityForResult(chooser, REQ_FILE);
+                          } catch (Exception e) {
+                              fileCb = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+                  setContentView(web);
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              protected void onActivityResult(int req, int res, Intent data) {
+                  super.onActivityResult(req, res, data);
+                  if (req == REQ_FILE && fileCb != null) {
+                      Uri[] result = null;
+                      if (res == RESULT_OK && data != null) {
+                          if (data.getData() != null) {
+                              result = new Uri[]{data.getData()};
+                          } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                              result = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+                          }
+                      }
+                      fileCb.onReceiveValue(result);
+                      fileCb = null;
+                  }
+              }
+
+              void setBars(final String hex) {
+                  runOnUiThread(new Runnable() { public void run() {
+                      try {
+                          int c = Color.parseColor(hex);
+                          getWindow().setStatusBarColor(c);
+                          getWindow().setNavigationBarColor(Color.WHITE);
+                      } catch (Exception ignored) {}
+                  }});
+              }
+
+              void js(final String code) {
+                  runOnUiThread(new Runnable() { public void run() {
+                      if (web != null) web.evaluateJavascript(code, null);
+                  }});
+              }
+
+              void openExternal(String url) {
+                  try {
+                      Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(i);
+                  } catch (Exception ignored) {}
+              }
+
+              // ---------- الموقع ----------
+              void requestLocation() {
+                  if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                          && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+                      return;
+                  }
+                  fetchLocation();
+              }
+
+              void locError(String msg) {
+                  js("window.__onNativeLocationError && window.__onNativeLocationError('" + msg + "')");
+              }
+
+              void sendLoc(Location l) {
+                  if (locDelivered) return;
+                  locDelivered = true;
+                  js("window.__onNativeLocation && window.__onNativeLocation(" + l.getLatitude() + "," + l.getLongitude() + ")");
+              }
+
+              @SuppressWarnings({"deprecation", "MissingPermission"})
+              void fetchLocation() {
+                  locDelivered = false;
+                  try {
+                      final LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+                      Location best = null;
+                      for (String p : lm.getProviders(true)) {
+                          Location l = lm.getLastKnownLocation(p);
+                          if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                      }
+                      if (best != null && System.currentTimeMillis() - best.getTime() < 30L * 60 * 1000) { sendLoc(best); return; }
+                      String prov = null;
+                      if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) prov = LocationManager.NETWORK_PROVIDER;
+                      else if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) prov = LocationManager.GPS_PROVIDER;
+                      if (prov == null) {
+                          if (best != null) { sendLoc(best); return; }
+                          locError("فعّل خدمة الموقع (GPS) في هاتفك ثم أعد المحاولة");
+                          return;
+                      }
+                      final Location fallback = best;
+                      final LocationListener listener = new LocationListener() {
+                          public void onLocationChanged(Location l) { sendLoc(l); }
+                          public void onStatusChanged(String a, int b, Bundle c) {}
+                          public void onProviderEnabled(String a) {}
+                          public void onProviderDisabled(String a) {}
+                      };
+                      lm.requestSingleUpdate(prov, listener, Looper.getMainLooper());
+                      new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
+                          if (locDelivered) return;
+                          try { lm.removeUpdates(listener); } catch (Exception ignored) {}
+                          if (fallback != null) sendLoc(fallback);
+                          else { locDelivered = true; locError("لم نتمكن من تحديد موقعك، اختر المدينة يدوياً"); }
+                      }}, 20000);
+                  } catch (SecurityException e) {
+                      locError("لم يتم السماح بالوصول إلى الموقع");
+                  } catch (Exception e) {
+                      locError("تعذر تحديد الموقع، اختر المدينة يدوياً");
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+                  super.onRequestPermissionsResult(req, perms, results);
+                  if (req == REQ_LOC) {
+                      boolean ok = false;
+                      for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
+                      if (ok) fetchLocation(); else locError("لم يتم السماح بالوصول إلى الموقع، اختر المدينة يدوياً");
+                  }
+              }
+
+              // ---------- المشغّل ----------
+              void mediaUpdate(boolean playing, String title, String artist) {
+                  if (Build.VERSION.SDK_INT >= 33 && !notifAsked
+                          && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      notifAsked = true;
+                      runOnUiThread(new Runnable() { public void run() {
+                          requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                      }});
+                  }
+                  Intent i = new Intent(this, MediaService.class);
+                  i.setAction("UPDATE");
+                  i.putExtra("playing", playing);
+                  i.putExtra("title", title == null ? "" : title);
+                  i.putExtra("artist", artist == null ? "" : artist);
+                  try { startForegroundService(i); } catch (Exception ignored) {}
+              }
+
+              void mediaStop() {
+                  try { stopService(new Intent(this, MediaService.class)); } catch (Exception ignored) {}
+              }
+
+              static String launchK = "";
+
+              void captureIntent(Intent i) {
+                  if (i != null && i.hasExtra("gk")) {
+                      launchK = i.getStringExtra("gk") + "|" + i.getStringExtra("gn");
+                  }
+              }
+
+              @Override
+              protected void onNewIntent(Intent i) {
+                  super.onNewIntent(i);
+                  setIntent(i);
+                  captureIntent(i);
+                  if (web != null) web.evaluateJavascript("window.__onAdhanLaunch && window.__onAdhanLaunch()", null);
+              }
+
+              class Bridge {
+                  @JavascriptInterface public void setStatusColor(String hex) { setBars(hex); }
+                  @JavascriptInterface public void openExternal(String url) { MainActivity.this.openExternal(url); }
+                  @JavascriptInterface public void requestLocation() {
+                      runOnUiThread(new Runnable() { public void run() { MainActivity.this.requestLocation(); }});
+                  }
+                  @JavascriptInterface public void mediaUpdate(boolean playing, String title, String artist) { MainActivity.this.mediaUpdate(playing, title, artist); }
+                  @JavascriptInterface public void mediaStop() { MainActivity.this.mediaStop(); }
+                  @JavascriptInterface public void scheduleAdhan(String json) { Sched.save(MainActivity.this, json); Sched.next(MainActivity.this); }
+                  @JavascriptInterface public void cancelAdhan() { Sched.save(MainActivity.this, "[]"); Sched.cancel(MainActivity.this); }
+                  @JavascriptInterface public void stopAdhan() { try { stopService(new Intent(MainActivity.this, AdhanService.class)); } catch (Exception ignored) {} }
+                  @JavascriptInterface public String takeLaunch() { String r = launchK; launchK = ""; return r; }
+                  @JavascriptInterface public void askNotif() {
+                      if (Build.VERSION.SDK_INT >= 33 && MainActivity.this.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          runOnUiThread(new Runnable() { public void run() {
+                              MainActivity.this.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                          }});
+                      }
+                  }
+                  @JavascriptInterface public void openExactSettings() {
+                      try {
+                          Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                          startActivity(i);
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
+              @SuppressWarnings("deprecation")
+              public void onBackPressed() {
+                  web.evaluateJavascript("(window.__onBack && window.__onBack()) ? '1' : '0'", new ValueCallback<String>() {
+                      public void onReceiveValue(String v) {
+                          if (v == null || !v.contains("1")) moveTaskToBack(true);
+                      }
+                  });
+              }
+
+              @Override
+              protected void onDestroy() {
+                  mediaStop();
+                  instance = null;
+                  if (web != null) web.destroy();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          cat > tpl/MediaService.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.drawable.Icon;
+          import android.media.MediaMetadata;
+          import android.media.session.MediaSession;
+          import android.media.session.PlaybackState;
+          import android.os.Build;
+          import android.os.IBinder;
+
+          public class MediaService extends Service {
+              private static final String CH = "tahadi_media";
+              private MediaSession session;
+              private boolean playing = false;
+              private String title = "", artist = "";
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                  NotificationChannel ch = new NotificationChannel(CH, "المشغّل الصوتي", NotificationManager.IMPORTANCE_LOW);
+                  ch.setShowBadge(false);
+                  nm.createNotificationChannel(ch);
+                  session = new MediaSession(this, "tahadi");
+                  session.setCallback(new MediaSession.Callback() {
+                      @Override public void onPlay() { relay("play"); }
+                      @Override public void onPause() { relay("pause"); }
+                      @Override public void onSkipToNext() { relay("next"); }
+                      @Override public void onSkipToPrevious() { relay("prev"); }
+                      @Override public void onStop() { relay("pause"); }
+                  });
+                  session.setActive(true);
+              }
+
+              private void relay(String act) {
+                  MainActivity m = MainActivity.instance;
+                  if (m != null) m.js("window.__media && window.__media('" + act + "')");
+              }
+
+              private PendingIntent pi(String action, int rc) {
+                  Intent i = new Intent(this, MediaService.class);
+                  i.setAction(action);
+                  return PendingIntent.getService(this, rc, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+              }
+
+              private Notification.Action act(int icon, String label, String action, int rc) {
+                  return new Notification.Action.Builder(Icon.createWithResource(this, icon), label, pi(action, rc)).build();
+              }
+
+              private Notification build() {
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                  PendingIntent content = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                  Notification.Builder b = new Notification.Builder(this, CH)
+                          .setSmallIcon(playing ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
+                          .setContentTitle(title)
+                          .setContentText(artist)
+                          .setContentIntent(content)
+                          .setOngoing(playing)
+                          .setShowWhen(false)
+                          .setVisibility(Notification.VISIBILITY_PUBLIC)
+                          .addAction(act(android.R.drawable.ic_media_previous, "السابق", "ACT_prev", 1))
+                          .addAction(playing ? act(android.R.drawable.ic_media_pause, "إيقاف مؤقت", "ACT_toggle", 2)
+                                             : act(android.R.drawable.ic_media_play, "تشغيل", "ACT_toggle", 2))
+                          .addAction(act(android.R.drawable.ic_media_next, "التالي", "ACT_next", 3))
+                          .addAction(act(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", "ACT_close", 4))
+                          .setStyle(new Notification.MediaStyle()
+                                  .setMediaSession(session.getSessionToken())
+                                  .setShowActionsInCompactView(0, 1, 2));
+                  return b.build();
+              }
+
+              private void updateSession() {
+                  long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+                          | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP;
+                  session.setPlaybackState(new PlaybackState.Builder()
+                          .setActions(actions)
+                          .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                                  PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                          .build());
+                  session.setMetadata(new MediaMetadata.Builder()
+                          .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                          .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                          .build());
+              }
+
+              private void showForeground() {
+                  Notification n = build();
+                  if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  else startForeground(1, n);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  String a = intent != null ? intent.getAction() : null;
+                  if ("UPDATE".equals(a)) {
+                      playing = intent.getBooleanExtra("playing", false);
+                      title = intent.getStringExtra("title");
+                      artist = intent.getStringExtra("artist");
+                      if (title == null) title = "";
+                      if (artist == null) artist = "";
+                      updateSession();
+                      showForeground();
+                  } else if ("ACT_toggle".equals(a)) {
+                      relay("toggle");
+                  } else if ("ACT_next".equals(a)) {
+                      relay("next");
+                  } else if ("ACT_prev".equals(a)) {
+                      relay("prev");
+                  } else if ("ACT_close".equals(a)) {
+                      relay("pause");
+                      stopForeground(STOP_FOREGROUND_REMOVE);
+                      stopSelf();
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (session != null) session.release();
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+          }
+          EOF
+
+          cat > tpl/Sched.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.app.AlarmManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class Sched {
+              static SharedPreferences P(Context c) { return c.getSharedPreferences("adhan", Context.MODE_PRIVATE); }
+
+              static void save(Context c, String json) {
+                  P(c).edit().putString("ev", json == null ? "[]" : json).apply();
+              }
+
+              static int immut() { return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0; }
+
+              static PendingIntent alarmPi(Context c, Intent extras) {
+                  Intent i = new Intent(c, AdhanReceiver.class);
+                  if (extras != null) i.putExtras(extras);
+                  return PendingIntent.getBroadcast(c, 5501, i, PendingIntent.FLAG_UPDATE_CURRENT | immut());
+              }
+
+              static void cancel(Context c) {
+                  try {
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      am.cancel(alarmPi(c, null));
+                  } catch (Exception ignored) {}
+              }
+
+              static void next(Context c) {
+                  try {
+                      JSONArray a = new JSONArray(P(c).getString("ev", "[]"));
+                      long now = System.currentTimeMillis();
+                      JSONObject best = null;
+                      for (int i = 0; i < a.length(); i++) {
+                          JSONObject o = a.getJSONObject(i);
+                          long t = o.getLong("t");
+                          if (t > now + 1000 && (best == null || t < best.getLong("t"))) best = o;
+                      }
+                      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                      if (best == null) { cancel(c); return; }
+                      Intent ex = new Intent();
+                      ex.putExtra("k", best.optString("k"));
+                      ex.putExtra("n", best.optString("n"));
+                      ex.putExtra("y", best.optString("y"));
+                      PendingIntent p = alarmPi(c, ex);
+                      long t = best.getLong("t");
+                      String y = best.optString("y");
+                      boolean main = y.equals("at") || y.equals("nt") || y.equals("at0");
+                      if (main) {
+                          Intent open = new Intent(c, MainActivity.class);
+                          PendingIntent show = PendingIntent.getActivity(c, 5502, open, PendingIntent.FLAG_UPDATE_CURRENT | immut());
+                          am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), p);
+                      } else if (Build.VERSION.SDK_INT >= 23) {
+                          am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
+                      } else {
+                          am.set(AlarmManager.RTC_WAKEUP, t, p);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              static void channels(Context c) {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      nm.createNotificationChannel(new NotificationChannel("adhan_pre", "تنبيه قبل الصلاة", NotificationManager.IMPORTANCE_DEFAULT));
+                      NotificationChannel h = new NotificationChannel("adhan_main", "وقت الصلاة", NotificationManager.IMPORTANCE_HIGH);
+                      h.setSound(null, null);
+                      nm.createNotificationChannel(h);
+                  }
+              }
+
+              static PendingIntent openPi(Context c, String k, String n) {
+                  Intent i = new Intent(c, MainActivity.class);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  int code = 10;
+                  if (k != null && k.length() > 0) { i.putExtra("gk", k); i.putExtra("gn", n); code = 20 + (k.hashCode() & 0xff); }
+                  return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | immut());
+              }
+
+              static Notification.Builder builder(Context c, String ch) {
+                  if (Build.VERSION.SDK_INT >= 26) return new Notification.Builder(c, ch);
+                  return new Notification.Builder(c);
+              }
+
+              static Notification build(Context c, String ch, String title, String text, String k, String n, boolean full) {
+                  channels(c);
+                  Notification.Builder b = builder(c, ch);
+                  b.setSmallIcon(c.getApplicationInfo().icon)
+                   .setContentTitle(title)
+                   .setContentText(text)
+                   .setAutoCancel(true)
+                   .setContentIntent(openPi(c, k, n));
+                  if (full) {
+                      b.setCategory(Notification.CATEGORY_ALARM);
+                      b.setFullScreenIntent(openPi(c, k, n), true);
+                      b.setPriority(Notification.PRIORITY_HIGH);
+                  }
+                  return b.build();
+              }
+
+              static void post(Context c, String ch, String title, String text, String k, String n, boolean full, int id) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      nm.notify(id, build(c, ch, title, text, k, n, full));
+                  } catch (Exception ignored) {}
+              }
+          }
+          EOF
+
+          cat > tpl/AdhanReceiver.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class AdhanReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context c, Intent in) {
+                  String k = in.getStringExtra("k");
+                  String n = in.getStringExtra("n");
+                  String y = in.getStringExtra("y");
+                  if (k == null) k = "";
+                  if (n == null) n = "الصلاة";
+                  if (y == null) y = "";
+                  try {
+                      if (y.equals("p10")) {
+                          Sched.post(c, "adhan_pre", "اقترب وقت صلاة " + n, "بقي نحو 10 دقائق", "", "", false, 7001);
+                      } else if (y.equals("p5")) {
+                          Sched.post(c, "adhan_pre", "اقترب وقت صلاة " + n, "بقي نحو 5 دقائق", "", "", false, 7001);
+                      } else if (y.equals("at")) {
+                          Intent s = new Intent(c, AdhanService.class);
+                          s.putExtra("k", k);
+                          s.putExtra("n", n);
+                          boolean ok = true;
+                          try {
+                              if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s);
+                          } catch (Exception e) { ok = false; }
+                          if (!ok) Sched.post(c, "adhan_main", "حان وقت صلاة " + n, "حيّ على الصلاة", k, n, true, 7002);
+                      } else {
+                          Sched.post(c, "adhan_main", "حان وقت صلاة " + n, "حيّ على الصلاة", k, n, true, 7002);
+                      }
+                  } catch (Exception ignored) {}
+                  Sched.next(c);
+              }
+          }
+          EOF
+
+          cat > tpl/AdhanService.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.app.Notification;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.content.res.AssetFileDescriptor;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.os.Build;
+          import android.os.IBinder;
+
+          public class AdhanService extends Service {
+              private MediaPlayer mp;
+
+              @Override
+              public int onStartCommand(Intent in, int flags, int startId) {
+                  if (in != null && "STOP".equals(in.getAction())) { stopSelf(); return START_NOT_STICKY; }
+                  String k = in == null ? "" : in.getStringExtra("k");
+                  String n = in == null ? "الصلاة" : in.getStringExtra("n");
+                  if (k == null) k = "";
+                  if (n == null) n = "الصلاة";
+                  Notification nt = Sched.build(this, "adhan_main", "حان وقت صلاة " + n, "حيّ على الصلاة، حيّ على الفلاح", k, n, true);
+                  try {
+                      if (Build.VERSION.SDK_INT >= 29) startForeground(7701, nt, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                      else startForeground(7701, nt);
+                  } catch (Exception e) {
+                      Sched.post(this, "adhan_main", "حان وقت صلاة " + n, "حيّ على الصلاة", k, n, true, 7002);
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  try {
+                      int rid = getResources().getIdentifier("adhan", "raw", getPackageName());
+                      if (rid == 0) { stopSelf(); return START_NOT_STICKY; }
+                      AssetFileDescriptor afd = getResources().openRawResourceFd(rid);
+                      mp = new MediaPlayer();
+                      mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                      afd.close();
+                      if (Build.VERSION.SDK_INT >= 21) {
+                          mp.setAudioAttributes(new AudioAttributes.Builder()
+                                  .setUsage(AudioAttributes.USAGE_ALARM)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                      }
+                      mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                          public void onCompletion(MediaPlayer m) { stopSelf(); }
+                      });
+                      mp.prepare();
+                      mp.start();
+                  } catch (Exception e) {
+                      stopSelf();
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  try { if (mp != null) { mp.release(); mp = null; } } catch (Exception ignored) {}
+                  try { stopForeground(true); } catch (Exception ignored) {}
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+          }
+          EOF
+
+          cat > tpl/BootReceiver.java <<'EOF'
+          package com.tahadi.web;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context c, Intent in) {
+                  Sched.next(c);
+              }
+          }
+          EOF
+
+          # build_app <html> <app-id> <app-name> <color> <color2> <output-apk>
+          build_app() {
+            HTML="$1"; APPID="$2"; NAME="$3"; COLOR="$4"; COLOR2="$5"; OUTFILE="$6"
+            rm -rf proj && mkdir -p proj && cd proj
+            PKG=app/src/main/java/com/tahadi/web
+            mkdir -p $PKG app/src/main/assets app/src/main/res/drawable
+            sed -e "s|__REPO__|$REPO|g" -e "s|__BRANCH__|$BRANCH|g" "../$HTML" > app/src/main/assets/index.html
+            cp ../tpl/settings.gradle settings.gradle
+            cp ../tpl/build.gradle build.gradle
+            echo "org.gradle.jvmargs=-Xmx2g" > gradle.properties
+            cp ../tpl/app.gradle app/build.gradle
+            cp ../tpl/AndroidManifest.xml app/src/main/AndroidManifest.xml
+            cp ../tpl/ic_launcher.xml app/src/main/res/drawable/ic_launcher.xml
+            cp ../tpl/MainActivity.java $PKG/MainActivity.java
+            cp ../tpl/MediaService.java $PKG/MediaService.java
+            for jf in Sched AdhanReceiver AdhanService BootReceiver; do cp ../tpl/$jf.java $PKG/$jf.java; done
+            if [ -f ../adhan.mp3 ]; then mkdir -p app/src/main/res/raw; cp ../adhan.mp3 app/src/main/res/raw/adhan.mp3; cp ../adhan.mp3 app/src/main/assets/adhan.mp3; fi
+            for f in app/build.gradle app/src/main/AndroidManifest.xml app/src/main/res/drawable/ic_launcher.xml $PKG/MainActivity.java; do
+              sed -i -e "s|@APPID@|$APPID|g" -e "s|@VER@|$VER|g" -e "s|@NAME@|$NAME|g" -e "s|@COLOR@|$COLOR|g" -e "s|@COLOR2@|$COLOR2|g" "$f"
+            done
+            gradle assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "../out/$OUTFILE"
+            cd ..
+          }
+
+          build_app index.html com.tahadi.app "تحدي الأجر" "#556B2F" "#6F8A3C" tahadi-al-ajr.apk
+          if [ -f admin.html ]; then
+            build_app admin.html com.tahadi.admin "لوحة تحكم التحديات" "#2F3B22" "#556B2F" tahadi-admin.apk
+          fi
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: تحدي الأجر - نسخة ${{ github.run_number }}
+          files: out/*.apk
